@@ -1,0 +1,30 @@
+{
+  "root_ttr": [
+    4.6703,
+    10.056
+  ],
+  "rare_word_ratio": [
+    0.0494,
+    0.1923
+  ],
+  "mean_word_length": [
+    3.603,
+    4.811
+  ],
+  "fk_grade": [
+    3.95,
+    15.65
+  ],
+  "length_variance": [
+    0.11,
+    0.7422
+  ],
+  "subordinate_ratio": [
+    0.0,
+    0.6667
+  ],
+  "transition_density": [
+    0.0,
+    0.6667
+  ]
+}

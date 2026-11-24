@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AES-Nova</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0d1117;
+    --card: #1a1f2e;
+    --card-alt: #161b26;
+    --border: #2a3142;
+    --text: #e6e9ef;
+    --text-dim: #8b92a5;
+    --purple: #8b5cf6;
+    --blue: #3b82f6;
+    --green: #22c55e;
+    --orange: #f59e0b;
+    --red: #ef4444;
+    --cyan: #06b6d4;
+  }
+  [data-theme="light"] {
+    --bg: #f4f5f8;
+    --card: #ffffff;
+    --card-alt: #eef0f5;
+    --border: #dfe3ea;
+    --text: #1a1f2e;
+    --text-dim: #5b6375;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 16px; }
+  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo { width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg, var(--purple), var(--blue)); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 20px; color: white; }
+  .brand h1 { margin: 0; font-size: 22px; }
+  .brand p { margin: 0; color: var(--text-dim); font-size: 13px; }
+  .header-actions { display: flex; gap: 10px; align-items: center; }
+  .badge { padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+  .badge-green { background: rgba(34,197,94,.15); color: var(--green); }
+  .badge-red { background: rgba(239,68,68,.15); color: var(--red); }
+  .badge-orange { background: rgba(245,158,11,.15); color: var(--orange); }
+  button.toggle { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .tab-btn { background: none; border: none; color: var(--text-dim); padding: 10px 18px; font-size: 14px; cursor: pointer; border-bottom: 3px solid transparent; font-weight: 500; }
+  .tab-btn.active { color: var(--purple); border-bottom-color: var(--purple); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+  .card h3 { margin: 0 0 12px 0; font-size: 15px; }
+  textarea, input, select {
+    width: 100%; background: var(--card-alt); border: 1px solid var(--border); color: var(--text);
+    border-radius: 8px; padding: 10px 12px; font-size: 14px; font-family: inherit;
+  }
+  textarea { min-height: 180px; resize: vertical; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  @media (max-width: 760px) { .grid-2, .grid-3, .grid-5 { grid-template-columns: 1fr; } }
+  label { font-size: 12px; color: var(--text-dim); display: block; margin-bottom: 4px; }
+  .btn { background: var(--purple); color: white; border: none; padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+  .btn-row { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .results-grid { display: grid; grid-template-columns: 300px 1fr; gap: 16px; margin-top: 20px; }
+  @media (max-width: 900px) { .results-grid { grid-template-columns: 1fr; } }
+  .gauge-wrap { text-align: center; }
+  .gauge-score { font-size: 42px; font-weight: 700; margin-top: -90px; }
+  .gauge-label { color: var(--text-dim); font-size: 13px; margin-top: 4px; }
+  .grade-badge { display: inline-block; width: 36px; height: 36px; border-radius: 8px; font-weight: 700; line-height: 36px; margin-top: 10px; color: white; }
+  .ci-label { color: var(--text-dim); font-size: 13px; margin-top: 10px; }
+  .trait-row { margin-bottom: 14px; }
+  .trait-row .trait-label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+  .progress-bar { height: 10px; background: var(--card-alt); border-radius: 6px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 6px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .chip { background: var(--card-alt); border: 1px solid var(--border); border-radius: 14px; padding: 4px 10px; font-size: 12px; color: var(--text-dim); }
+  .collapsible-header { display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+  .collapsible-body { margin-top: 12px; display: none; }
+  .collapsible-body.open { display: block; }
+  .metric-card { background: var(--card-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px; text-align: center; }
+  .metric-card .num { font-size: 18px; font-weight: 700; }
+  .metric-card .lbl { font-size: 11px; color: var(--text-dim); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { color: var(--text-dim); font-weight: 600; font-size: 12px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+  .dot-green { background: var(--green); }
+  .warn-box { background: rgba(245,158,11,.1); border: 1px solid rgba(245,158,11,.3); color: var(--orange); border-radius: 8px; padding: 10px 12px; font-size: 13px; margin-top: 10px; }
+  .justif { font-size: 13px; color: var(--text-dim); line-height: 1.6; margin-bottom: 10px; }
+  .heat-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .heat-cell { background: #4a0f0f; border-radius: 8px; padding: 14px 6px; text-align: center; font-size: 13px; color: #fca5a5; }
+  .heat-cell.hl { border: 2px solid var(--orange); color: white; }
+  .dropzone { border: 2px dashed var(--border); border-radius: 10px; padding: 30px; text-align: center; color: var(--text-dim); cursor: pointer; }
+  .hv { font-size: 28px; font-weight: 700; }
+  .hv .cy { color: var(--cyan); }
+  .hv .bl { color: var(--blue); }
+  canvas { max-width: 100%; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">A</div>
+      <div>
+        <h1>AES-Nova</h1>
+        <p>Automated Essay Scoring System</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span class="badge badge-green" id="llmBadge">LLM: Off</span>
+      <button class="toggle" id="themeToggle">🌙 Dark</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="score">📝 Score Essay</button>
+    <button class="tab-btn" data-tab="similarity">🔍 Similarity Analysis</button>
+    <button class="tab-btn" data-tab="batch">📊 Batch & Comparison</button>
+  </div>
+
+  <!-- TAB 1: SCORE ESSAY -->
+  <div class="tab-content active" id="tab-score">
+    <div class="card">
+      <h3>Essay Input</h3>
+      <textarea id="essayInput" placeholder="Paste or write the essay here..."></textarea>
+      <div class="grid-2" style="margin-top:12px;">
+        <div>
+          <label>Writing Prompt</label>
+          <input type="text" id="promptInput" placeholder="e.g. Discuss the impact of AI on the IT sector">
+        </div>
+        <div>
+          <label>Rubric</label>
+          <select id="rubricSelect">
+            <option value="general">General Academic</option>
+            <option value="academic">Academic Essay</option>
+            <option value="creative">Creative Writing</option>
+          </select>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="scoreBtn">Score Essay</button>
+        <button class="btn-outline" id="sampleBtn">📄 Sample</button>
+        <button class="btn-outline" id="clearBtn">✕ Clear</button>
+      </div>
+    </div>
+
+    <div id="scoreResults" style="display:none;">
+      <div class="results-grid">
+        <div class="card">
+          <h3 style="text-align:center;">Overall Score</h3>
+          <div class="gauge-wrap">
+            <canvas id="gaugeChart" width="220" height="140"></canvas>
+            <div class="gauge-score" id="gaugeScoreText">-</div>
+            <div class="gauge-label">out of 10</div>
+            <div id="gradeBadge" class="grade-badge">-</div>
+            <div class="ci-label" id="ciLabel"></div>
+            <div id="reviewBadge" style="display:none;" class="warn-box">⚠️ Review Recommended</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Trait Scores</h3>
+          <div id="traitRows"></div>
+          <div class="chips" id="statChips"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="collapsible-header" onclick="toggleCollapse('gecBody')"><h3>Grammar &amp; Error Feedback</h3><span>▼</span></div>
+        <div class="collapsible-body open" id="gecBody"></div>
+      </div>
+
+      <div class="card">
+        <div class="collapsible-header" onclick="toggleCollapse('argBody')"><h3>Argument Structure</h3><span>▼</span></div>
+        <div class="collapsible-body open" id="argBody"></div>
+      </div>
+
+      <div class="card">
+        <div class="collapsible-header" onclick="toggleCollapse('pairBody')"><h3>Pairwise Comparisons</h3><span>▼</span></div>
+        <div class="collapsible-body open" id="pairBody"></div>
+      </div>
+
+      <div class="card">
+        <div class="collapsible-header" onclick="toggleCollapse('rtsBody')"><h3>Candidate Scores &amp; Synthesis</h3><span>▼</span></div>
+        <div class="collapsible-body open" id="rtsBody"></div>
+      </div>
+
+      <div class="card">
+        <div class="collapsible-header" onclick="toggleCollapse('justBody')"><h3>Justifications</h3><span>▼</span></div>
+        <div class="collapsible-body open" id="justBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: SIMILARITY ANALYSIS -->
+  <div class="tab-content" id="tab-similarity">
+    <div class="grid-2">
+      <div class="card">
+        <h3>WMD Similarity</h3>
+        <canvas id="wmdGauge" width="260" height="150"></canvas>
+        <div class="gauge-score" id="wmdScoreText" style="margin-top:-70px;">-</div>
+        <table style="margin-top:10px;" id="wmdTable">
+          <thead><tr><th>Anchor</th><th>WMD Distance</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h3>STS Rubric Band Heatmap</h3>
+        <div class="heat-grid" id="stsHeat"></div>
+        <div class="ci-label" id="stsPredicted" style="margin-top:12px;"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Prompt Adherence</h3>
+      <div class="progress-bar"><div class="progress-fill" id="adherenceBar" style="width:0%; background:var(--blue);"></div></div>
+      <div class="ci-label" id="adherenceLabel"></div>
+    </div>
+
+    <div class="card">
+      <h3>Human vs Machine Comparison</h3>
+      <div class="grid-2">
+        <div>
+          <label>Human Score (1-10)</label>
+          <input type="number" id="humanScoreInput" value="7.5" min="1" max="10" step="0.1">
+          <button class="btn" style="margin-top:10px;" id="compareBtn">Compare</button>
+        </div>
+        <div>
+          <div class="hv"><span class="cy" id="humanVal">-</span> vs <span class="bl" id="machineVal">-</span></div>
+          <div style="margin-top:10px;"><span class="badge badge-orange" id="agreementBadge">-</span></div>
+          <div class="ci-label" id="gapLabel"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: BATCH & COMPARISON -->
+  <div class="tab-content" id="tab-batch">
+    <div class="card">
+      <h3>Upload CSV</h3>
+      <div class="dropzone" id="dropzone">📁 Click or drag CSV file here</div>
+      <input type="file" id="csvFile" accept=".csv" style="display:none;">
+      <p class="ci-label">sample_essays.csv</p>
+      <p class="ci-label">CSV must have columns: essay, human_score</p>
+      <label style="margin-top:10px;">Prompt (shared)</label>
+      <input type="text" id="batchPrompt" placeholder="e.g. Discuss the impact of AI on the IT sector">
+      <div class="btn-row"><button class="btn" id="runBatchBtn">Run Batch Analysis</button></div>
+    </div>
+
+    <div id="batchResults" style="display:none;">
+      <div class="card">
+        <h3>Agreement Metrics</h3>
+        <div class="grid-5" id="agreementMetrics"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Bias Analysis</h3>
+          <div id="biasAnalysis"></div>
+        </div>
+        <div class="card">
+          <h3>Calibration Curve</h3>
+          <canvas id="calibrationChart" height="200"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Score Distribution</h3>
+        <canvas id="distributionChart" height="200"></canvas>
+      </div>
+
+      <div class="card">
+        <h3>Top 5 Mismatches</h3>
+        <table>
+          <thead><tr><th>#</th><th>Gap</th><th>Human</th><th>Machine</th><th>Snippet</th></tr></thead>
+          <tbody id="mismatchBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SAMPLE_ESSAY = `Artificial Intelligence has emerged as one of the most transformative forces in the information technology sector. AI-driven automation has increased productivity across software development, testing, and deployment pipelines. For example, machine learning models now assist in code review and bug detection. However, this shift has also raised concerns about job displacement for entry-level developers. Despite these concerns, many argue that AI creates new categories of employment, such as prompt engineering and model governance. Companies are investing heavily in AI research to remain competitive in a rapidly evolving market. Therefore, IT professionals who adapt by developing AI literacy are more likely to thrive. In conclusion, while AI's disruption of the IT sector is significant, its long-term impact depends on how effectively the workforce adapts to these changes.`;
+
+let lastScoreResult = null;
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ---------- Tabs ----------
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+function toggleCollapse(id) {
+  document.getElementById(id).classList.toggle('open');
+}
+
+// ---------- Theme ----------
+document.getElementById('themeToggle').addEventListener('click', () => {
+  const root = document.documentElement;
+  const isLight = root.getAttribute('data-theme') === 'light';
+  root.setAttribute('data-theme', isLight ? 'dark' : 'light');
+  document.getElementById('themeToggle').textContent = isLight ? '🌙 Dark' : '☀️ Light';
+});
+
+// ---------- Health check ----------
+fetch('/api/health').then(r => r.json()).then(d => {
+  const badge = document.getElementById('llmBadge');
+  badge.textContent = 'LLM: ' + (d.llm_status === 'on' ? 'On' : 'Off');
+  badge.className = 'badge ' + (d.llm_status === 'on' ? 'badge-green' : 'badge-red');
+}).catch(() => {});
+
+// ---------- Essay scoring ----------
+document.getElementById('sampleBtn').addEventListener('click', () => {
+  document.getElementById('essayInput').value = SAMPLE_ESSAY;
+  document.getElementById('promptInput').value = 'Discuss the impact of AI on the IT sector';
+});
+document.getElementById('clearBtn').addEventListener('click', () => {
+  document.getElementById('essayInput').value = '';
+  document.getElementById('promptInput').value = '';
+  document.getElementById('scoreResults').style.display = 'none';
+});
+
+document.getElementById('scoreBtn').addEventListener('click', async () => {
+  const essay = document.getElementById('essayInput').value.trim();
+  if (!essay) { alert('Please enter essay text.'); return; }
+  const prompt = document.getElementById('promptInput').value;
+  const rubric = document.getElementById('rubricSelect').value;
+
+  document.getElementById('scoreBtn').textContent = 'Scoring...';
+  try {
+    const res = await fetch('/api/score', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({essay, prompt, rubric})
+    });
+    const data = await res.json();
+    lastScoreResult = data;
+    renderScoreResult(data);
+  } catch (e) {
+    alert('Scoring failed: ' + e);
+  }
+  document.getElementById('scoreBtn').textContent = 'Score Essay';
+});
+
+function gradeColor(letter) {
+  if (letter.startsWith('A')) return '#22c55e';
+  if (letter.startsWith('B')) return '#3b82f6';
+  if (letter.startsWith('C')) return '#f59e0b';
+  return '#ef4444';
+}
+
+let gaugeChartInstance = null;
+function drawGauge(canvasId, score, max=10) {
+  const ctx = document.getElementById(canvasId).getContext('2d');
+  if (window[canvasId + '_inst']) window[canvasId + '_inst'].destroy();
+  const pct = Math.max(0, Math.min(1, score / max));
+  window[canvasId + '_inst'] = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      datasets: [{
+        data: [pct, 1 - pct],
+        backgroundColor: ['#8b5cf6', '#2a3142'],
+        borderWidth: 0,
+      }]
+    },
+    options: {
+      circumference: 180, rotation: 270, cutout: '75%',
+      plugins: { legend: { display: false }, tooltip: { enabled: false } },
+      animation: { duration: 500 },
+    }
+  });
+}
+
+function renderScoreResult(data) {
+  document.getElementById('scoreResults').style.display = 'block';
+  drawGauge('gaugeChart', data.final_score);
+  document.getElementById('gaugeScoreText').textContent = data.final_score.toFixed(1);
+  const grade = document.getElementById('gradeBadge');
+  grade.textContent = data.grade_letter;
+  grade.style.background = gradeColor(data.grade_letter);
+  document.getElementById('ciLabel').textContent = `95% CI: [${data.confidence_interval[0]}, ${data.confidence_interval[1]}]`;
+  document.getElementById('reviewBadge').style.display = data.consistency_flag === 'REVIEW_RECOMMENDED' ? 'inline-block' : 'none';
+
+  const traits = [
+    {label: 'Discourse & Coherence', val: data.trait_vector.discourse, color: 'var(--blue)'},
+    {label: 'Lexical Resource', val: data.trait_vector.lexical, color: 'var(--blue)'},
+    {label: 'Sentence Quality', val: data.trait_vector.sentence, color: 'var(--green)'},
+  ];
+  document.getElementById('traitRows').innerHTML = traits.map(t => `
+    <div class="trait-row">
+      <div class="trait-label"><span>${t.label}</span><span>${t.val.toFixed(1)}/10</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${t.val*10}%; background:${t.color};"></div></div>
+    </div>
+  `).join('');
+
+  const td = data.trait_details;
+  document.getElementById('statChips').innerHTML = `
+    <span class="chip">📄 ${td.word_count} words</span>
+    <span class="chip">💬 ${td.sentence_count} sentences</span>
+    <span class="chip">📄 ${td.paragraph_count} paragraphs</span>
+    <span class="chip">⏱ ${data.elapsed_seconds}s</span>
+  `;
+
+  const gec = data.gec_errors;
+  const errTypes = Object.entries(gec.error_types).map(([k,v]) => `${esc(k)}: ${v}`).join(', ') || 'none';
+  document.getElementById('gecBody').innerHTML = `
+    <p>Errors found: ${gec.error_count} (GEC score: ${Math.round(gec.gec_score*100)}%)</p>
+    <p>Error types: ${errTypes}</p>
+  `;
+
+  const arg = data.argument_structure;
+  const counts = arg.component_counts;
+  document.getElementById('argBody').innerHTML = `
+    <div class="grid-5">
+      ${Object.entries(counts).map(([k,v]) => `<div class="metric-card"><div class="num">${v}</div><div class="lbl">${k}</div></div>`).join('')}
+    </div>
+    <p style="margin-top:10px;">Argumentation Score: ${arg.argumentation_score}%</p>
+    ${arg.missing.length ? `<div class="warn-box">⚠️ Missing: ${arg.missing.join(', ')}</div>` : ''}
+  `;
+
+  const pc = data.pairwise_comparisons;
+  document.getElementById('pairBody').innerHTML = `
+    <table>
+      <thead><tr><th>Anchor</th><th>Score</th><th>Winner</th><th>Conf</th><th>Method</th></tr></thead>
+      <tbody>
+        ${pc.comparisons.map(c => `
+          <tr>
+            <td>${c.anchor_id}</td><td>${c.anchor_score}</td>
+            <td><span class="dot" style="background:${c.winner === 'Essay' ? 'var(--green)' : c.winner === 'TIE' ? 'var(--orange)' : 'var(--red)'};"></span>${c.winner}</td>
+            <td>${Math.round(c.confidence*100)}%</td><td>${c.method}</td>
+          </tr>`).join('')}
+      </tbody>
+    </table>
+    <p style="margin-top:8px;">Win Rate: ${Math.round(pc.win_rate*100)}%</p>
+  `;
+
+  const rts = data.rts_synthesis;
+  document.getElementById('rtsBody').innerHTML = `
+    <table>
+      <thead><tr><th>Strategy</th><th>Score</th><th>Confidence</th></tr></thead>
+      <tbody>
+        ${Object.entries(rts.candidates).map(([name, c]) => `
+          <tr><td>${name}</td><td>${c.score}</td><td>${Math.round(c.confidence*100)}%</td></tr>
+        `).join('')}
+      </tbody>
+    </table>
+    <p style="margin-top:8px;">Score Variance: ${rts.score_variance}</p>
+    <p>GNN Traits: arg clarity: ${data.gnn_traits.arg_clarity} | coherence: ${data.gnn_traits.coherence} | org structure: ${data.gnn_traits.org_structure}</p>
+  `;
+
+  document.getElementById('justBody').innerHTML = `
+    <div class="justif"><strong>RTS Synthesis:</strong> ${rts.narrative}</div>
+    <div class="justif"><strong>discourse:</strong> ${data.trait_details.discourse.justification}</div>
+    <div class="justif"><strong>lexical:</strong> ${data.trait_details.lexical.justification}</div>
+    <div class="justif"><strong>sentence:</strong> ${data.trait_details.sentence.justification}</div>
+  `;
+
+  renderSimilarity(data.semantic_similarity);
+}
+
+// ---------- Similarity tab ----------
+function renderSimilarity(sem) {
+  if (!sem) return;
+  drawGauge('wmdGauge', sem.wmd.wmd_score);
+  document.getElementById('wmdScoreText').textContent = sem.wmd.wmd_score.toFixed(1) + '/10';
+
+  const closest = sem.wmd.closest_anchor;
+  const rows = Object.entries(sem.wmd.distances).map(([anchor, dist]) => {
+    const isClose = anchor === closest;
+    return `<tr${isClose ? ' style="font-weight:700;"' : ''}><td>${anchor}${isClose ? ' ★' : ''}</td><td>${dist}</td></tr>`;
+  }).join('');
+  document.querySelector('#wmdTable tbody').innerHTML = rows;
+
+  const heat = sem.sts_band_heatmap;
+  document.getElementById('stsHeat').innerHTML = Object.entries(heat.distribution).map(([band, pct]) => {
+    const isPred = band === heat.predicted_band;
+    return `<div class="heat-cell${isPred ? ' hl' : ''}">${pct}%<br>${band}</div>`;
+  }).join('');
+  document.getElementById('stsPredicted').textContent = `Predicted Band: ${heat.predicted_band}  Confidence: ${heat.confidence}%`;
+
+  const adherencePct = Math.round(sem.prompt_adherence * 100);
+  document.getElementById('adherenceBar').style.width = adherencePct + '%';
+  document.getElementById('adherenceLabel').textContent = `${adherencePct}% adherence to prompt`;
+}
+
+document.getElementById('compareBtn').addEventListener('click', async () => {
+  const human = parseFloat(document.getElementById('humanScoreInput').value);
+  const machine = lastScoreResult ? lastScoreResult.final_score : null;
+  if (machine === null) { alert('Score an essay first.'); return; }
+
+  const res = await fetch('/api/compare_scores', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({human_score: human, machine_score: machine})
+  });
+  const data = await res.json();
+  document.getElementById('humanVal').textContent = data.human_score;
+  document.getElementById('machineVal').textContent = data.machine_score;
+  const badge = document.getElementById('agreementBadge');
+  badge.textContent = 'Agreement: ' + data.agreement;
+  badge.className = 'badge ' + (data.agreement === 'HIGH' ? 'badge-green' : data.agreement === 'MEDIUM' ? 'badge-orange' : 'badge-red');
+  document.getElementById('gapLabel').textContent = `Gap: ${data.gap} points`;
+});
+
+// ---------- Batch tab ----------
+let parsedCsv = null;
+document.getElementById('dropzone').addEventListener('click', () => document.getElementById('csvFile').click());
+document.getElementById('csvFile').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    parsedCsv = parseCsv(ev.target.result);
+    document.getElementById('dropzone').textContent = `✓ Loaded ${parsedCsv.essays.length} essays from ${file.name}`;
+  };
+  reader.readAsText(file);
+});
+
+function parseCsvRows(text) {
+  // RFC4180-aware parser: handles quoted fields containing commas and
+  // escaped quotes ("") so essay text with internal commas parses correctly.
+  const rows = [];
+  let row = [], field = '', inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; }
+        else { inQuotes = false; }
+      } else {
+        field += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      row.push(field); field = '';
+    } else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+      row.push(field); field = '';
+      if (row.length > 1 || row[0] !== '') rows.push(row);
+      row = [];
+    } else {
+      field += ch;
+    }
+  }
+  if (field !== '' || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
+
+function parseCsv(text) {
+  const rows = parseCsvRows(text);
+  const header = rows[0].map(h => h.trim());
+  const essayIdx = header.indexOf('essay');
+  const scoreIdx = header.indexOf('human_score');
+  const essays = [], humanScores = [];
+  for (let i = 1; i < rows.length; i++) {
+    const row = rows[i];
+    if (row.length < header.length || essayIdx < 0 || scoreIdx < 0) continue;
+    essays.push(row[essayIdx]);
+    humanScores.push(parseFloat(row[scoreIdx]));
+  }
+  return {essays, humanScores};
+}
+
+document.getElementById('runBatchBtn').addEventListener('click', async () => {
+  if (!parsedCsv) { alert('Upload a CSV first.'); return; }
+  const prompt = document.getElementById('batchPrompt').value;
+  const res = await fetch('/api/batch_score', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({essays: parsedCsv.essays, human_scores: parsedCsv.humanScores, prompt})
+  });
+  const data = await res.json();
+  renderBatchResults(data);
+});
+
+function metricQuality(name, val) {
+  if (name === 'qwk' || name === 'pearson' || name === 'spearman') {
+    return val >= 0.7 ? 'Good' : val >= 0.4 ? 'Fair' : 'Poor';
+  }
+  return val <= 1.5 ? 'Good' : val <= 3 ? 'Fair' : 'Poor';
+}
+function qualityColor(q) {
+  return q === 'Good' ? 'var(--green)' : q === 'Fair' ? 'var(--orange)' : 'var(--red)';
+}
+
+function renderBatchResults(data) {
+  document.getElementById('batchResults').style.display = 'block';
+  const ag = data.agreement;
+  if (!ag || !ag.qwk) return;
+
+  const metrics = [
+    {name: 'qwk', label: 'QWK', val: ag.qwk},
+    {name: 'pearson', label: 'Pearson', val: ag.pearson},
+    {name: 'spearman', label: 'Spearman', val: ag.spearman},
+    {name: 'rmse', label: 'RMSE', val: ag.rmse},
+    {name: 'mae', label: 'MAE', val: ag.mae},
+  ];
+  document.getElementById('agreementMetrics').innerHTML = metrics.map(m => {
+    const q = metricQuality(m.name, m.val);
+    return `<div class="metric-card"><div class="num">${m.val}</div><div class="lbl">${m.label}</div>
+      <div style="color:${qualityColor(q)}; font-size:11px; font-weight:600;">${q}</div></div>`;
+  }).join('');
+
+  document.getElementById('biasAnalysis').innerHTML = `
+    <div class="grid-3">
+      <div class="metric-card"><div class="num">${ag.mean_human}</div><div class="lbl">Mean Human</div></div>
+      <div class="metric-card"><div class="num">${ag.mean_machine}</div><div class="lbl">Mean Machine</div></div>
+      <div class="metric-card"><span class="badge badge-red">${ag.bias_flag}</span></div>
+    </div>
+  `;
+
+  const mismatchRows = ag.top_mismatches.map((m, i) => `
+    <tr>
+      <td>${i+1}</td>
+      <td style="color:${m.gap >= 1.5 ? 'var(--red)' : 'var(--orange)'};">${m.gap}</td>
+      <td>${m.human}</td><td>${m.machine}</td><td>${esc(m.snippet)}...</td>
+    </tr>
+  `).join('');
+  document.getElementById('mismatchBody').innerHTML = mismatchRows;
+
+  renderCalibration(data.results, parsedCsv.humanScores);
+  renderDistribution(data.results, parsedCsv.humanScores);
+}
+
+function bandOf(score) {
+  if (score <= 2) return 0; if (score <= 4) return 1; if (score <= 6) return 2; if (score <= 8) return 3; return 4;
+}
+
+function renderCalibration(results, humanScores) {
+  const bands = ['1-2','3-4','5-6','7-8','9-10'];
+  const humanByBand = [[],[],[],[],[]];
+  const machineByBand = [[],[],[],[],[]];
+  results.forEach((r, i) => {
+    const b = bandOf(humanScores[i]);
+    humanByBand[b].push(humanScores[i]);
+    machineByBand[b].push(r.final_score);
+  });
+  const avg = arr => arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : null;
+  const humanAvg = humanByBand.map(avg);
+  const machineAvg = machineByBand.map(avg);
+
+  if (window.calChart) window.calChart.destroy();
+  window.calChart = new Chart(document.getElementById('calibrationChart'), {
+    type: 'line',
+    data: {
+      labels: bands,
+      datasets: [
+        {label: 'Human', data: humanAvg, borderColor: '#f59e0b', backgroundColor: 'transparent'},
+        {label: 'Machine', data: machineAvg, borderColor: '#3b82f6', backgroundColor: 'transparent'},
+      ]
+    },
+    options: { scales: { y: { min: 0, max: 10 } } }
+  });
+}
+
+function renderDistribution(results, humanScores) {
+  const machineScores = results.map(r => r.final_score);
+  const binCounts = (arr) => {
+    const bins = new Array(10).fill(0);
+    arr.forEach(s => { const idx = Math.max(0, Math.min(9, Math.round(s) - 1)); bins[idx]++; });
+    return bins;
+  };
+  if (window.distChart) window.distChart.destroy();
+  window.distChart = new Chart(document.getElementById('distributionChart'), {
+    type: 'bar',
+    data: {
+      labels: [1,2,3,4,5,6,7,8,9,10],
+      datasets: [
+        {label: 'Machine', data: binCounts(machineScores), backgroundColor: '#3b82f6'},
+        {label: 'Human', data: binCounts(humanScores), backgroundColor: '#f59e0b'},
+      ]
+    }
+  });
+}
+</script>
+</body>
+</html>

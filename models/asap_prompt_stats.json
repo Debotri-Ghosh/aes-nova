@@ -1,0 +1,66 @@
+{
+  "1": {
+    "mean_normalized": 6.876,
+    "n": 1427,
+    "raw_range": [
+      2,
+      12
+    ]
+  },
+  "2": {
+    "mean_normalized": 5.374,
+    "n": 1440,
+    "raw_range": [
+      1,
+      6
+    ]
+  },
+  "3": {
+    "mean_normalized": 6.57,
+    "n": 1380,
+    "raw_range": [
+      0,
+      3
+    ]
+  },
+  "4": {
+    "mean_normalized": 5.322,
+    "n": 1416,
+    "raw_range": [
+      0,
+      3
+    ]
+  },
+  "5": {
+    "mean_normalized": 6.436,
+    "n": 1445,
+    "raw_range": [
+      0,
+      4
+    ]
+  },
+  "6": {
+    "mean_normalized": 7.125,
+    "n": 1440,
+    "raw_range": [
+      0,
+      4
+    ]
+  },
+  "7": {
+    "mean_normalized": 5.805,
+    "n": 1255,
+    "raw_range": [
+      0,
+      30
+    ]
+  },
+  "8": {
+    "mean_normalized": 6.521,
+    "n": 579,
+    "raw_range": [
+      0,
+      60
+    ]
+  }
+}

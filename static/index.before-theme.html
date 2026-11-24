@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AES-Nova</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ── Design tokens ─────────────────────────────────────────── */
+:root {
+  --bg:       #0d1117;
+  --card:     #1a1f2e;
+  --card2:    #161b27;
+  --border:   #2d3748;
+  --text:     #e2e8f0;
+  --muted:    #8892a4;
+  --purple:   #7c3aed;
+  --purple2:  #6d28d9;
+  --blue:     #2563eb;
+  --green:    #16a34a;
+  --warning:  #d97706;
+  --danger:   #dc2626;
+  --cyan:     #0ea5e9;
+  --track:    #2d3748;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh;
+}
+a { color: var(--cyan); }
+code { background: #252d3d; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+
+/* ── Layout ─────────────────────────────────────────────────── */
+.wrap { max-width: 1300px; margin: 0 auto; padding: 0 20px 40px; }
+
+/* ── Header ─────────────────────────────────────────────────── */
+header {
+  display: flex; align-items: center; gap: 14px; padding: 18px 0 16px;
+  border-bottom: 1px solid var(--border); margin-bottom: 20px;
+}
+.logo {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: var(--purple); display: flex; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: 900; color: #fff; flex-shrink: 0;
+}
+header .titles { flex: 1; }
+header h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
+header .sub { font-size: 12px; color: var(--muted); margin-top: 1px; }
+.header-badges { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.badge { padding: 3px 9px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+.badge-green { background: #14532d; color: #4ade80; }
+.badge-dark  { background: var(--card); color: var(--muted); border: 1px solid var(--border); cursor: pointer; }
+.badge-red   { background: #450a0a; color: #f87171; }
+.badge-orange{ background: #451a03; color: #fb923c; }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; margin-right: 4px; }
+.status-dot.ok { background: var(--green); }
+.status-dot.bad{ background: var(--danger); }
+
+/* ── Tabs ────────────────────────────────────────────────────── */
+nav.tabs { display: flex; gap: 4px; margin-bottom: 20px; flex-wrap: wrap; }
+.tab {
+  padding: 9px 18px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--card); color: var(--muted); font-weight: 600; font-size: 14px; cursor: pointer;
+  transition: all .15s;
+}
+.tab:hover { background: #222a3a; color: var(--text); }
+.tab.active { background: var(--purple); border-color: var(--purple); color: #fff; }
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* ── Cards ────────────────────────────────────────────────────── */
+.card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+  padding: 18px; margin-bottom: 16px;
+}
+.card-header {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 14px;
+  font-weight: 700; font-size: 14px; letter-spacing: .01em;
+}
+.card-header .icon { font-size: 16px; }
+
+/* ── Grid helpers ─────────────────────────────────────────────── */
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.cols-3-2 { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; align-items: start; }
+@media (max-width: 900px) { .cols, .cols-3-2 { grid-template-columns: 1fr; } }
+
+/* ── Form elements ────────────────────────────────────────────── */
+label { font-size: 12px; color: var(--muted); display: block; margin: 12px 0 4px; }
+textarea, input[type=text], input[type=password], input[type=number], select {
+  width: 100%; background: #111827; border: 1px solid var(--border); border-radius: 8px;
+  padding: 9px 12px; font: inherit; color: var(--text);
+}
+textarea { min-height: 220px; resize: vertical; }
+textarea:focus, input:focus, select:focus { outline: none; border-color: var(--purple); }
+select option { background: #1a1f2e; }
+
+/* ── Row with 3 inputs ─────────────────────────────────────────── */
+.row3 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+@media (max-width: 600px) { .row3 { grid-template-columns: 1fr; } }
+
+/* ── Buttons ──────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 10px 20px; border: 0; border-radius: 8px; font-weight: 700;
+  font-size: 14px; cursor: pointer; transition: opacity .15s;
+}
+.btn:disabled { opacity: .55; cursor: progress; }
+.btn-primary { background: var(--purple); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--purple2); }
+.btn-ghost  { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+.btn-ghost:hover  { border-color: var(--text); color: var(--text); }
+.btn-sm { padding: 6px 12px; font-size: 13px; }
+.btn-row { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+
+/* ── Score Donut Gauge ────────────────────────────────────────── */
+.gauge-wrap { display: flex; flex-direction: column; align-items: center; }
+.gauge-canvas-wrap { position: relative; width: 180px; height: 180px; }
+.gauge-canvas-wrap canvas { position: absolute; top: 0; left: 0; }
+.gauge-inner {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  text-align: center; pointer-events: none;
+}
+.gauge-score { font-size: 38px; font-weight: 900; line-height: 1; }
+.gauge-label { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.gauge-grade-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.grade-badge {
+  width: 44px; height: 44px; border-radius: 8px; display: flex; align-items: center;
+  justify-content: center; font-size: 22px; font-weight: 900; color: #fff;
+}
+.grade-a  { background: var(--green); }
+.grade-b  { background: var(--blue); }
+.grade-c  { background: var(--warning); }
+.grade-df { background: var(--danger); }
+.ci-text { font-size: 13px; color: var(--muted); }
+
+/* ── Semi-circle Gauge (WMD) ──────────────────────────────────── */
+.semi-wrap { display: flex; flex-direction: column; align-items: center; margin-bottom: 12px; }
+.semi-canvas-wrap { position: relative; width: 200px; height: 104px; overflow: hidden; }
+.semi-canvas-wrap canvas { position: absolute; top: 0; left: 0; }
+.semi-inner {
+  position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%);
+  text-align: center; pointer-events: none;
+}
+.semi-score { font-size: 30px; font-weight: 900; line-height: 1; color: var(--cyan); }
+.semi-label { font-size: 11px; color: var(--muted); }
+
+/* ── Trait Progress Bars ──────────────────────────────────────── */
+.trait-bars { display: flex; flex-direction: column; gap: 8px; }
+.trait-bar { display: grid; grid-template-columns: 180px 1fr 48px; align-items: center; gap: 8px; font-size: 13px; }
+.track { height: 8px; background: var(--track); border-radius: 6px; overflow: hidden; }
+.fill { height: 100%; border-radius: 6px; }
+.fill-blue  { background: #3b82f6; }
+.fill-green { background: var(--green); }
+.fill-purple{ background: var(--purple); }
+.fill-cyan  { background: var(--cyan); }
+
+/* ── Stats chips ──────────────────────────────────────────────── */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.chip {
+  padding: 3px 10px; border-radius: 20px; border: 1px solid var(--border);
+  background: var(--card2); font-size: 12px; color: var(--muted);
+}
+
+/* ── Collapsible sections ─────────────────────────────────────── */
+.collapsible {
+  border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; overflow: hidden;
+}
+.coll-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 11px 16px; cursor: pointer; user-select: none; background: var(--card2);
+  font-weight: 700; font-size: 14px;
+}
+.coll-header:hover { background: #1e2538; }
+.coll-arrow { font-size: 11px; color: var(--muted); transition: transform .2s; }
+.coll-header.open .coll-arrow { transform: rotate(180deg); }
+.coll-body { padding: 14px 16px; display: none; }
+.coll-body.open { display: block; }
+
+/* ── Argument role cards ──────────────────────────────────────── */
+.role-cards { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 10px; }
+@media (max-width: 600px) { .role-cards { grid-template-columns: repeat(3, 1fr); } }
+.role-card {
+  border: 1px solid var(--border); border-radius: 8px; padding: 10px 8px; text-align: center; background: var(--card2);
+}
+.role-card .rn { font-size: 22px; font-weight: 800; }
+.role-card .rl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-top: 2px; }
+.role-zero .rn { color: var(--danger); }
+
+/* ── Tables ───────────────────────────────────────────────────── */
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+th { color: var(--muted); font-weight: 600; font-size: 12px; background: rgba(0,0,0,.15); }
+tr:last-child td { border-bottom: 0; }
+tr.anchor-best { background: rgba(124,58,237,.12); }
+tr.anchor-best td:first-child::after { content: " ★"; color: var(--purple); font-weight: 900; }
+.v-WIN { color: var(--green); font-weight: 700; }
+.v-LOSS { color: var(--danger); font-weight: 700; }
+.v-TIE { color: var(--warning); font-weight: 700; }
+
+/* ── Metric big cards ─────────────────────────────────────────── */
+.metric-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+@media (max-width: 700px) { .metric-row { grid-template-columns: repeat(3, 1fr); } }
+.metric-card {
+  border: 1px solid var(--border); border-radius: 10px; padding: 14px 10px; text-align: center;
+  background: var(--card2);
+}
+.metric-card .mn { font-size: 24px; font-weight: 900; }
+.metric-card .ml { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-top: 2px; }
+.metric-card .mt { font-size: 11px; font-weight: 700; margin-top: 4px; }
+.mt-good   { color: var(--green); }
+.mt-ok     { color: var(--warning); }
+.mt-poor   { color: var(--danger); }
+
+/* ── Candidate synthesis rows ─────────────────────────────────── */
+.cand-row { display: grid; grid-template-columns: 140px 1fr 120px; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; }
+.cand-label { color: var(--muted); }
+.cand-val { text-align: right; }
+
+/* ── STS Heatmap ──────────────────────────────────────────────── */
+.sts-bands { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.sts-band {
+  flex: 1; min-width: 60px; border-radius: 8px; padding: 10px 8px; text-align: center;
+  border: 2px solid transparent; background: #3d0505;
+}
+.sts-band.active { border-color: #f87171; background: #450a0a; }
+.sts-band .band-pct { font-size: 18px; font-weight: 800; }
+.sts-band .band-range { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+/* ── Adherence bar ────────────────────────────────────────────── */
+.adh-track { height: 12px; background: var(--track); border-radius: 6px; overflow: hidden; margin: 8px 0 4px; }
+.adh-fill  { height: 100%; border-radius: 6px; background: var(--blue); }
+.adh-label { font-size: 13px; color: var(--muted); }
+
+/* ── HvM comparison ───────────────────────────────────────────── */
+.hvm-scores { display: flex; align-items: center; gap: 24px; margin-bottom: 12px; }
+.hvm-score { text-align: center; }
+.hvm-score .vs-num { font-size: 36px; font-weight: 900; line-height: 1; }
+.hvm-score .vs-lab { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.hvm-vs { font-size: 24px; color: var(--muted); }
+.agreement-badge {
+  display: inline-block; padding: 3px 10px; border-radius: 20px;
+  font-size: 12px; font-weight: 700;
+}
+.agr-high   { background: #14532d; color: #4ade80; }
+.agr-medium { background: #451a03; color: #fb923c; }
+.agr-low    { background: #450a0a; color: #f87171; }
+
+/* ── CSV Drop Zone ────────────────────────────────────────────── */
+.drop-zone {
+  border: 2px dashed var(--border); border-radius: 10px; padding: 32px 20px;
+  text-align: center; cursor: pointer; transition: border-color .2s;
+}
+.drop-zone:hover { border-color: var(--purple); }
+.drop-zone.drag-over { border-color: var(--cyan); background: rgba(14,165,233,.05); }
+.drop-icon { font-size: 28px; margin-bottom: 8px; }
+.drop-primary { font-weight: 600; margin-bottom: 4px; }
+.drop-hint { font-size: 12px; color: var(--muted); }
+input[type=file] { display: none; }
+.file-chosen { font-size: 13px; color: var(--cyan); margin-top: 8px; }
+
+/* ── Bias panel ───────────────────────────────────────────────── */
+.bias-panel { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; align-items: center; }
+@media (max-width: 600px) { .bias-panel { grid-template-columns: 1fr; } }
+.bias-num { font-size: 30px; font-weight: 800; }
+.bias-lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.bias-dir { text-align: center; }
+.bias-dir .bd-badge {
+  display: inline-block; padding: 6px 16px; border-radius: 8px; font-size: 15px; font-weight: 800;
+}
+
+/* ── Chart boxes ──────────────────────────────────────────────── */
+.chart-box { position: relative; height: 220px; }
+.chart-box.tall { height: 260px; }
+.chart-box.short { height: 100px; }
+
+/* ── Misc ─────────────────────────────────────────────────────── */
+.placeholder { color: var(--muted); text-align: center; padding: 40px; }
+.error-msg { background: #450a0a; border: 1px solid var(--danger); color: #fca5a5; border-radius: 8px; padding: 10px 14px; margin-top: 10px; font-size: 13px; }
+.warn-msg  { background: #451a03; border: 1px solid var(--warning); color: #fdba74; border-radius: 8px; padding: 10px 14px; margin-top: 10px; font-size: 13px; }
+.kv-row { display: flex; gap: 20px; flex-wrap: wrap; font-size: 13px; align-items: flex-end; }
+.kv-row b { font-size: 22px; display: block; }
+hr.divider { border: 0; border-top: 1px solid var(--border); margin: 12px 0; }
+.text-muted { color: var(--muted); }
+.text-green { color: var(--green); }
+.text-danger{ color: var(--danger); }
+.text-warn  { color: var(--warning); }
+.text-purple{ color: var(--purple); }
+.text-cyan  { color: var(--cyan); }
+.fw-bold { font-weight: 700; }
+.mt-6 { margin-top: 6px; }
+.mt-10 { margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ══════════════════ HEADER ══════════════════ -->
+<header>
+  <div class="logo">A</div>
+  <div class="titles">
+    <h1>AES-Nova</h1>
+    <div class="sub">Automated Essay Scoring System</div>
+  </div>
+  <div class="header-badges">
+    <span class="badge badge-dark" id="llmBadge" title="Gemini is used when a key is set on the server or entered below">● LLM: Off</span>
+    <span id="statusBadge" class="badge badge-dark">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">Connecting…</span>
+    </span>
+    <button class="btn btn-ghost btn-sm" id="darkToggle">🌙 Dark</button>
+  </div>
+</header>
+
+<!-- ══════════════════ TABS ══════════════════ -->
+<nav class="tabs">
+  <button class="tab active" data-tab="score">📝 Score Essay</button>
+  <button class="tab" data-tab="similarity">🔍 Similarity Analysis</button>
+  <button class="tab" data-tab="batch">📊 Batch &amp; Comparison</button>
+</nav>
+
+<!-- ══════════════════════════════════════════════════════════
+     TAB 1 — Score Essay
+══════════════════════════════════════════════════════════ -->
+<section class="panel active" id="panel-score">
+
+  <!-- Input card -->
+  <div class="card">
+    <div class="card-header"><span class="icon">📝</span> Essay Input</div>
+    <textarea id="essay" placeholder="Paste your essay here…"></textarea>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
+      <span style="font-size:12px;color:var(--muted)" id="wordCount">0 words</span>
+    </div>
+    <div class="row3">
+      <div>
+        <label for="prompt">Writing Prompt</label>
+        <input type="text" id="prompt" placeholder="Enter the writing prompt (optional)">
+      </div>
+      <div>
+        <label for="rubric">Rubric Type</label>
+        <select id="rubric">
+          <option value="">Auto-detect from prompt</option>
+          <option value="default">General Academic</option>
+          <option value="argumentative">Academic Essay (argumentative)</option>
+          <option value="source_based">Source-based Response</option>
+          <option value="narrative">Creative Writing (narrative)</option>
+          <option value="reflective">Reflective</option>
+        </select>
+      </div>
+      <div>
+        <label for="promptId">ASAP Prompt ID (optional)</label>
+        <select id="promptId"><option value="">None</option></select>
+      </div>
+      <div>
+        <label for="humanScore">Human Score 1–10 (optional)</label>
+        <input type="number" id="humanScore" min="1" max="10" step="0.1" placeholder="e.g. 7.5">
+      </div>
+      <div>
+        <label for="geminiKey">Gemini API Key (optional)</label>
+        <input type="password" id="geminiKey" autocomplete="off" placeholder="Offline scoring if empty">
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="scoreBtn">✦ Score Essay</button>
+      <button class="btn btn-ghost" id="sampleBtn">📄 Sample</button>
+      <button class="btn btn-ghost" id="clearBtn">✕ Clear</button>
+    </div>
+    <div id="scoreError"></div>
+  </div>
+
+  <!-- Results area -->
+  <div id="resultsArea">
+    <div class="card placeholder" id="resultsPlaceholder">Results appear here after scoring.</div>
+  </div>
+
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     TAB 2 — Similarity Analysis
+══════════════════════════════════════════════════════════ -->
+<section class="panel" id="panel-similarity">
+  <div class="card placeholder" id="simPlaceholder">Score an essay on the first tab to see its similarity analysis.</div>
+  <div id="simContent" style="display:none">
+
+    <div class="cols">
+      <!-- WMD column -->
+      <div class="card">
+        <div class="card-header"><span class="icon">📐</span> WMD Semantic Similarity</div>
+        <div class="semi-wrap">
+          <div class="semi-canvas-wrap">
+            <canvas id="semiGaugeCanvas" width="200" height="104"></canvas>
+            <div class="semi-inner">
+              <div class="semi-score" id="wmdScoreDisplay">–</div>
+              <div class="semi-label">out of 10</div>
+            </div>
+          </div>
+        </div>
+        <div id="wmdMethod" style="font-size:12px;color:var(--muted);text-align:center;margin-bottom:10px"></div>
+        <table id="wmdTable">
+          <thead><tr><th>Anchor</th><th>WMD Distance</th></tr></thead>
+          <tbody id="wmdTableBody"></tbody>
+        </table>
+      </div>
+
+      <!-- STS column -->
+      <div>
+        <div class="card">
+          <div class="card-header"><span class="icon">🎨</span> STS Rubric Band Heatmap</div>
+          <div class="sts-bands" id="stsBands"></div>
+          <div id="stsPredicted" style="font-size:13px;color:var(--muted)"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="icon">📊</span> Prompt Adherence</div>
+          <div id="adhLabel" class="adh-label"></div>
+          <div class="adh-track"><div class="adh-fill" id="adhFill" style="width:0%"></div></div>
+          <div id="adhPct" style="font-size:13px;color:var(--muted)"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="icon">👤</span> Human vs Machine Comparison</div>
+          <div style="display:flex;gap:10px;align-items:flex-end;margin-bottom:12px">
+            <div style="flex:1">
+              <label for="humanScoreInput">Human Score (1–10)</label>
+              <input type="number" id="humanScoreInput" min="1" max="10" step="0.1" value="7.5">
+            </div>
+            <button class="btn btn-primary btn-sm" id="hvmBtn" style="margin-bottom:0">Compare</button>
+          </div>
+          <div id="hvmResult"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     TAB 3 — Batch & Comparison
+══════════════════════════════════════════════════════════ -->
+<section class="panel" id="panel-batch">
+
+  <div class="card">
+    <div class="card-header"><span class="icon">📁</span> Batch CSV Upload</div>
+    <label for="csvFileInput" class="drop-zone" id="dropZone">
+      <div class="drop-icon">📁</div>
+      <div class="drop-primary">Click or drag CSV file here</div>
+      <div class="drop-hint">sample_essays.csv</div>
+      <div id="fileChosen" class="file-chosen"></div>
+    </label>
+    <input type="file" id="csvFileInput" accept=".csv">
+    <div style="font-size:12px;color:var(--muted);margin-top:6px">
+      CSV must have columns: <code>essay</code>, <code>human_score</code>
+    </div>
+    <div class="row3" style="margin-top:10px">
+      <div>
+        <label for="batchPrompt">Shared Prompt (optional)</label>
+        <input type="text" id="batchPrompt" placeholder="Enter shared writing prompt">
+      </div>
+      <div>
+        <label for="batchPromptId">ASAP Prompt ID</label>
+        <select id="batchPromptId">
+          <option value="">None (scores are 1–10)</option>
+        </select>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="batchBtn">▶ Run Batch Analysis</button>
+    </div>
+    <div id="batchError"></div>
+  </div>
+
+  <div id="batchResults" style="display:none">
+
+    <!-- 5 metric cards -->
+    <div class="card">
+      <div class="card-header"><span class="icon">📈</span> Agreement Metrics</div>
+      <div class="metric-row" id="metricsRow"></div>
+      <div style="font-size:12px;color:var(--muted);margin-top:8px" id="batchMeta"></div>
+    </div>
+
+    <!-- Bias + Calibration side by side -->
+    <div class="cols">
+      <div class="card">
+        <div class="card-header"><span class="icon">⚖️</span> Bias Analysis</div>
+        <div class="bias-panel" id="biasPanel"></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="icon">📉</span> Calibration Curve</div>
+        <div class="chart-box"><canvas id="calibChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Score Distribution -->
+    <div class="card">
+      <div class="card-header"><span class="icon">📊</span> Score Distribution</div>
+      <div class="chart-box"><canvas id="histChart"></canvas></div>
+    </div>
+
+    <!-- Top 5 Mismatches -->
+    <div class="card">
+      <div class="card-header"><span class="icon">🔴</span> Top 5 Mismatches</div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>#</th><th>Gap</th><th>Human</th><th>Machine</th><th>Snippet</th></tr></thead>
+          <tbody id="mismatchBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+</div><!-- .wrap -->
+
+<!-- ══════════════════════════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════════════════════════ -->
+<script>
+"use strict";
+
+/* ── Helpers ──────────────────────────────────────────────── */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = (x, d=1) =>
+  (x === null || x === undefined || Number.isNaN(+x)) ? "–" : (+x).toFixed(d);
+const charts = {};
+let lastResult = null;
+
+function drawChart(id, cfg) {
+  if (charts[id]) { charts[id].destroy(); }
+  charts[id] = new Chart($(id), cfg);
+}
+
+/* ── Sample Essay ─────────────────────────────────────────── */
+const SAMPLE_ESSAY = `Artificial intelligence is reshaping the information technology sector faster than any technology before it. In the last few years, tools that once belonged to research labs have become everyday instruments for programmers, testers and system administrators. This essay discusses how AI is changing the way IT work is done, which jobs it threatens, and what professionals can do to stay relevant.
+
+The most visible change is in software development itself. Code assistants now suggest entire functions, generate unit tests and explain unfamiliar codebases in plain language. For example, a developer who previously spent an afternoon writing boilerplate for a web service can now produce a working draft in minutes and spend the remaining time on design decisions. Studies of developer productivity report that routine tasks are completed significantly faster with AI assistance. Moreover, AI-driven monitoring systems can detect anomalies in server logs long before a human operator would notice them, which reduces downtime for businesses that depend on their infrastructure.
+
+However, these gains come with real costs. Entry-level roles that consisted mainly of repetitive coding, manual testing or first-line technical support are shrinking. Companies that once hired large teams of junior engineers now expect smaller teams to deliver the same output with automated tools. Although some argue that every technological revolution has created more jobs than it destroyed, the transition can be painful for the individuals whose skills are no longer in demand. In addition, AI systems introduce new risks: generated code may contain subtle security flaws, and models trained on biased data can make unfair decisions in hiring or lending software.
+
+At the same time, AI is creating entirely new kinds of work. Organisations need people who can evaluate model outputs, design data pipelines, secure machine learning systems and explain automated decisions to regulators and customers. These roles reward a combination of technical knowledge and judgement that is difficult to automate. Therefore, the IT professional of the future is less a typist of code and more an architect, reviewer and translator between human goals and machine capabilities.
+
+To stay relevant, IT workers should treat AI as a collaborator rather than a competitor. Learning how models work, where they fail and how to verify their results is becoming as fundamental as learning a programming language. Universities and employers also share responsibility; they must update training programmes so that graduates arrive with practical experience of AI tools and an understanding of their ethical limits.
+
+In conclusion, artificial intelligence is not simply replacing IT jobs, nor is it a harmless productivity boost. It is redistributing work toward tasks that require creativity, critical thinking and accountability. Professionals and institutions that adapt quickly will benefit from this shift, while those who ignore it risk being left behind.`;
+
+const SAMPLE_PROMPT = "Discuss the impact of AI on the IT sector.";
+
+/* ── Tab switching ────────────────────────────────────────── */
+document.querySelectorAll(".tab").forEach((t) =>
+  t.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x === t));
+    document.querySelectorAll(".panel").forEach((p) =>
+      p.classList.toggle("active", p.id === "panel-" + t.dataset.tab));
+  }));
+
+/* ── Word counter ─────────────────────────────────────────── */
+$("essay").addEventListener("input", () => {
+  const n = ($("essay").value.match(/\b\w+\b/g) || []).length;
+  $("wordCount").textContent = `${n} words`;
+});
+
+/* ── Sample / Clear ───────────────────────────────────────── */
+$("sampleBtn").addEventListener("click", () => {
+  $("essay").value = SAMPLE_ESSAY;
+  $("prompt").value = SAMPLE_PROMPT;
+  $("essay").dispatchEvent(new Event("input"));
+});
+$("clearBtn").addEventListener("click", () => {
+  $("essay").value = "";
+  $("prompt").value = "";
+  $("humanScore").value = "";
+  $("essay").dispatchEvent(new Event("input"));
+});
+
+/* ── Dark toggle (no-op placeholder) ─────────────────────── */
+$("darkToggle").addEventListener("click", () => {});
+
+/* ── Prompt ID dropdowns ─────────────────────────────────── */
+for (let i = 1; i <= 8; i++) {
+  for (const sel of ["promptId", "batchPromptId"]) {
+    const o = document.createElement("option");
+    o.value = i; o.textContent = `Prompt ${i}`;
+    $(sel).appendChild(o);
+  }
+}
+
+/* ── LLM badge: on when the server has a Gemini key or one is entered here ── */
+let serverHasLLMKey = false;
+function updateLLMBadge() {
+  const on = serverHasLLMKey || $("geminiKey").value.trim() !== "";
+  $("llmBadge").textContent = on ? "● LLM: On" : "● LLM: Off";
+  $("llmBadge").className = "badge " + (on ? "badge-green" : "badge-dark");
+}
+$("geminiKey").addEventListener("input", updateLLMBadge);
+
+/* ── Health check ────────────────────────────────────────── */
+async function checkHealth() {
+  try {
+    const r = await fetch("/api/health");
+    const d = await r.json();
+    $("statusDot").className = "status-dot ok";
+    serverHasLLMKey = !!d.llm_server_key;
+    updateLLMBadge();
+    const m = d.models || {};
+    $("statusText").textContent =
+      `Ready · GEC:${m.gec?"on":"off"} · GloVe:${m.glove?"on":"off"} · GNN:${m.gnn_trained?"trained":"untrained"}`;
+  } catch (e) {
+    $("statusDot").className = "status-dot bad";
+    $("statusText").textContent = "Server unreachable";
+  }
+}
+checkHealth();
+
+/* ── API wrapper ─────────────────────────────────────────── */
+async function api(path, options) {
+  const r = await fetch(path, options);
+  const d = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
+  if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`);
+  return d;
+}
+
+/* ════════════════════════════════════════════════════════════
+   SCORE ESSAY
+════════════════════════════════════════════════════════════ */
+$("scoreBtn").addEventListener("click", async () => {
+  const essay = $("essay").value.trim();
+  $("scoreError").innerHTML = "";
+  if (!essay) {
+    $("scoreError").innerHTML = `<div class="error-msg">Please enter an essay first.</div>`;
+    return;
+  }
+  const btn = $("scoreBtn");
+  btn.disabled = true; btn.textContent = "⏳ Scoring…";
+  try {
+    const body = {
+      essay,
+      prompt: $("prompt").value,
+      genre: $("rubric").value || null,
+      prompt_id: $("promptId").value || null,
+      human_score: $("humanScore").value || null,
+      gemini_key: $("geminiKey").value.trim() || null,
+    };
+    lastResult = await api("/api/score", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    renderResults(lastResult);
+    renderSimilarity(lastResult);
+  } catch (e) {
+    $("scoreError").innerHTML = `<div class="error-msg">${esc(e.message)}</div>`;
+  } finally {
+    btn.disabled = false; btn.textContent = "✦ Score Essay";
+  }
+});
+
+/* ── Grade helpers ─────────────────────────────────────────── */
+function gradeClass(g) {
+  if (g === "A") return "grade-a";
+  if (g === "B") return "grade-b";
+  if (g === "C") return "grade-c";
+  return "grade-df";
+}
+function scoreColor(s) {
+  return s >= 7 ? "var(--green)" : s >= 5 ? "var(--blue)" : s >= 3 ? "var(--warning)" : "var(--danger)";
+}
+
+/* ── Donut gauge ───────────────────────────────────────────── */
+function drawDonutGauge(canvasId, value, max=10, color) {
+  const canvas = $(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height, cx = W/2, cy = H/2, R = Math.min(W,H)/2 - 10;
+  ctx.clearRect(0, 0, W, H);
+  const startAngle = -Math.PI/2;
+  const fraction = Math.max(0, Math.min(1, value/max));
+  // Track
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, startAngle, startAngle + 2*Math.PI);
+  ctx.lineWidth = 18; ctx.strokeStyle = "#2d3748"; ctx.stroke();
+  // Fill
+  if (fraction > 0) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, startAngle, startAngle + 2*Math.PI*fraction);
+    ctx.lineWidth = 18; ctx.strokeStyle = color || "#7c3aed";
+    ctx.lineCap = "round"; ctx.stroke();
+  }
+}
+
+/* ── Semi-circle gauge ─────────────────────────────────────── */
+function drawSemiGauge(canvasId, value, max=10, color) {
+  const canvas = $(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+  const cx = W/2, cy = H, R = Math.min(W, H*2)/2 - 10;
+  ctx.clearRect(0, 0, W, H);
+  const startAngle = Math.PI;
+  const fraction = Math.max(0, Math.min(1, value/max));
+  // Track
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, Math.PI, 2*Math.PI);
+  ctx.lineWidth = 18; ctx.strokeStyle = "#2d3748"; ctx.stroke();
+  // Fill
+  if (fraction > 0) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, Math.PI, Math.PI + Math.PI*fraction);
+    ctx.lineWidth = 18; ctx.strokeStyle = color || "#0ea5e9";
+    ctx.lineCap = "round"; ctx.stroke();
+  }
+}
+
+/* ── Collapsible sections ──────────────────────────────────── */
+function makeCollapsible(headerEl, bodyEl, defaultOpen=false) {
+  headerEl.addEventListener("click", () => {
+    const isOpen = bodyEl.classList.contains("open");
+    bodyEl.classList.toggle("open", !isOpen);
+    headerEl.classList.toggle("open", !isOpen);
+  });
+  if (defaultOpen) {
+    bodyEl.classList.add("open");
+    headerEl.classList.add("open");
+  }
+}
+
+/* ── Render Results (Tab 1) ────────────────────────────────── */
+function renderResults(r) {
+  const ra = $("resultsArea");
+  $("resultsPlaceholder") && ($("resultsPlaceholder").style.display = "none");
+
+  const a   = r.argument_analysis || {};
+  const p   = r.pairwise || {};
+  const s   = r.stats || {};
+  const gec = r.gec || {};
+  const gnn = r.gnn_traits || {};
+  const rts = r.rts_candidates || {};
+  const xai = r.xai_feedback || {};
+  const ts  = r.trait_scores || {};
+  const score = r.final_score ?? r.s_fused ?? 0;
+  const grade = r.grade || "C";
+  const col   = scoreColor(score);
+
+  // Remove old results card if present
+  const old = document.getElementById("resultsCard");
+  if (old) old.remove();
+
+  const div = document.createElement("div");
+  div.id = "resultsCard";
+
+  // ── Overall Score + Traits Row ──
+  div.innerHTML = `
+  <div class="cols-3-2" style="margin-bottom:0">
+    <!-- Overall Score Card -->
+    <div class="card" style="margin-bottom:0">
+      <div class="card-header"><span class="icon">🎯</span> Overall Score</div>
+      <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap">
+        <!-- Donut gauge -->
+        <div class="gauge-wrap">
+          <div class="gauge-canvas-wrap">
+            <canvas id="donutCanvas" width="180" height="180"></canvas>
+            <div class="gauge-inner">
+              <div class="gauge-score" style="color:${col}">${fmt(score)}</div>
+              <div class="gauge-label">out of 10</div>
+            </div>
+          </div>
+          <div class="gauge-grade-row">
+            <div class="grade-badge ${gradeClass(grade)}">${esc(grade)}</div>
+            <div>
+              <div style="font-size:13px;font-weight:700">Grade: ${esc(grade)}</div>
+              <div class="ci-text">95% CI: [${fmt(r.ci_lower)} – ${fmt(r.ci_upper)}]</div>
+            </div>
+          </div>
+          ${r.consistency_flag
+            ? `<div class="warn-msg" style="margin-top:8px;font-size:12px">⚠️ Review Recommended</div>`
+            : ""}
+        </div>
+        <!-- Stats chips -->
+        <div>
+          <div class="chips">
+            <span class="chip">📄 ${s.words||0} words</span>
+            <span class="chip">💬 ${s.sentences||0} sentences</span>
+            <span class="chip">📄 ${s.paragraphs||0} paragraphs</span>
+            <span class="chip">⏱ ${fmt(r.processing_time_s||0, 3)}s</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Trait Scores Card -->
+    <div class="card" style="margin-bottom:0">
+      <div class="card-header"><span class="icon">📊</span> Trait Scores</div>
+      <div class="trait-bars">
+        <div class="trait-bar">
+          <span>Discourse &amp; Coherence</span>
+          <div class="track"><div class="fill fill-blue" style="width:${(ts.discourse_coherence||0)*10}%"></div></div>
+          <b>${fmt(ts.discourse_coherence||0)}/10</b>
+        </div>
+        <div class="trait-bar">
+          <span>Lexical Resource</span>
+          <div class="track"><div class="fill fill-blue" style="width:${(ts.lexical_resource||0)*10}%"></div></div>
+          <b>${fmt(ts.lexical_resource||0)}/10</b>
+        </div>
+        <div class="trait-bar">
+          <span>Sentence Quality</span>
+          <div class="track"><div class="fill fill-green" style="width:${(ts.sentence_quality||0)*10}%"></div></div>
+          <b>${fmt(ts.sentence_quality||0)}/10</b>
+        </div>
+      </div>
+      <hr class="divider">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:6px">GNN Discourse Traits</div>
+      <div class="trait-bars">
+        <div class="trait-bar">
+          <span>Arg Clarity</span>
+          <div class="track"><div class="fill fill-purple" style="width:${(gnn.arg_clarity||0)*10}%"></div></div>
+          <b>${fmt(gnn.arg_clarity||0)}</b>
+        </div>
+        <div class="trait-bar">
+          <span>Coherence</span>
+          <div class="track"><div class="fill fill-purple" style="width:${(gnn.coherence||0)*10}%"></div></div>
+          <b>${fmt(gnn.coherence||0)}</b>
+        </div>
+        <div class="trait-bar">
+          <span>Org Structure</span>
+          <div class="track"><div class="fill fill-purple" style="width:${(gnn.org_structure||0)*10}%"></div></div>
+          <b>${fmt(gnn.org_structure||0)}</b>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top:16px">
+
+  <!-- Grammar & Errors (collapsible) -->
+  <div class="collapsible" id="coll-grammar">
+    <div class="coll-header">
+      <span>🔤 Grammar &amp; Error Feedback</span>
+      <span class="coll-arrow">▼</span>
+    </div>
+    <div class="coll-body">
+      <div>Errors found: <b>${gec.error_count||0}</b> &nbsp;·&nbsp; GEC Score: <b>${fmt((gec.s_gec||gec.gec_score||1)*100, 0)}%</b></div>
+      ${gec.error_categories && Object.keys(gec.error_categories).length
+        ? `<div class="chips" style="margin-top:8px">${Object.entries(gec.error_categories).map(([k,v])=>
+            `<span class="chip">${esc(k)}: ${v}</span>`).join("")}</div>` : ""}
+      ${gec.error_types && Object.keys(gec.error_types).length
+        ? `<div class="chips" style="margin-top:8px">${Object.entries(gec.error_types).map(([k,v])=>
+            `<span class="chip">${esc(k)}: ${v}</span>`).join("")}</div>` : ""}
+    </div>
+  </div>
+
+  <!-- Argument Structure (collapsible) -->
+  <div class="collapsible" id="coll-arg">
+    <div class="coll-header">
+      <span>🗣️ Argument Structure</span>
+      <span class="coll-arrow">▼</span>
+    </div>
+    <div class="coll-body">
+      <div class="role-cards">
+        ${["BACKGROUND","CLAIM","CONCLUSION","EVIDENCE","REBUTTAL"].map((role) => {
+          const cnt = a[role] ?? a[role.toLowerCase()] ?? 0;
+          return `<div class="role-card ${cnt===0?'role-zero':''}">
+            <div class="rn">${cnt}</div>
+            <div class="rl">${role}</div>
+          </div>`;
+        }).join("")}
+      </div>
+      <div>Argumentation Score: <b>${fmt(a.argumentation_score||0, 0)}%</b></div>
+      ${(a.missing_roles||a.missing||[]).length
+        ? `<div class="warn-msg" style="margin-top:8px">⚠️ Missing: ${(a.missing_roles||a.missing||[]).map(esc).join(", ")}</div>` : ""}
+    </div>
+  </div>
+
+  <!-- Pairwise Comparisons (collapsible) -->
+  <div class="collapsible" id="coll-pair">
+    <div class="coll-header">
+      <span>⚖️ Pairwise Comparisons</span>
+      <span class="coll-arrow">▼</span>
+    </div>
+    <div class="coll-body">
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Anchor</th><th>Score</th><th>Verdict</th><th>Conf</th><th>Method</th></tr></thead>
+          <tbody>
+            ${(p.comparisons||[]).map((c) => `<tr>
+              <td>${esc(c.anchor_id)}</td>
+              <td>${c.anchor_score}</td>
+              <td class="v-${esc(c.verdict)}">${esc(c.verdict)}</td>
+              <td>${c.confidence ? fmt(c.confidence*100,0)+"%" : (c.order_a||"–")}</td>
+              <td style="font-size:12px;color:var(--muted)">${esc(c.method||p.method||"")}</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+      <div style="margin-top:8px;font-weight:700">
+        Win Rate: ${fmt((p.win_rate||0)*100,0)}%
+        <span style="font-weight:400;color:var(--muted);margin-left:8px">(${p.wins||0}/${(p.wins||0)+(p.losses||0)} decisive, ${p.ties||0} tie${p.ties===1?"":"s"})</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Candidate Scores & RTS Synthesis (collapsible) -->
+  <div class="collapsible" id="coll-cand">
+    <div class="coll-header">
+      <span>🧮 Candidate Scores &amp; RTS Synthesis</span>
+      <span class="coll-arrow">▼</span>
+    </div>
+    <div class="coll-body">
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Strategy</th><th>Score</th><th>Confidence</th></tr></thead>
+          <tbody>
+            ${Object.entries(rts).map(([k, c]) => `<tr>
+              <td style="color:var(--muted)">${esc(k)}</td>
+              <td><b>${fmt(c.score)}</b></td>
+              <td>${c.confidence ? fmt(c.confidence*100,0)+"%" : "–"}</td>
+            </tr>`).join("")}
+            ${rts && Object.keys(rts).length ? `<tr style="border-top:2px solid var(--border)">
+              <td colspan="2"><b>Fused Score</b></td>
+              <td colspan="1"><b style="color:var(--purple);font-size:16px">${fmt(r.s_fused||score,2)} / 10</b></td>
+            </tr>` : ""}
+          </tbody>
+        </table>
+      </div>
+      ${r.score_variance !== undefined
+        ? `<div style="margin-top:8px;font-size:13px;color:var(--muted)">Score Variance: <b style="color:var(--text)">${fmt(r.score_variance,3)}</b></div>` : ""}
+      <div style="margin-top:6px;font-size:13px;color:var(--muted)">
+        GNN Traits: arg clarity: <b>${fmt(gnn.arg_clarity||0,1)}</b> &nbsp;|&nbsp;
+        coherence: <b>${fmt(gnn.coherence||0,1)}</b> &nbsp;|&nbsp;
+        org structure: <b>${fmt(gnn.org_structure||0,1)}</b>
+      </div>
+    </div>
+  </div>
+
+  <!-- Justifications (collapsible) -->
+  <div class="collapsible" id="coll-xai">
+    <div class="coll-header">
+      <span>💡 Justifications</span>
+      <span class="coll-arrow">▼</span>
+    </div>
+    <div class="coll-body">
+      ${xai.overall_feedback ? `<p style="margin:0 0 10px">${esc(xai.overall_feedback)}</p>` : ""}
+      ${xai.rts_synthesis ? `<p style="margin:0 0 10px;font-size:13px;color:var(--muted)">${esc(xai.rts_synthesis)}</p>` : ""}
+      ${Object.entries(xai.trait_feedback||{}).map(([k, f]) => `
+        <div style="margin-bottom:8px">
+          <div style="font-weight:700;margin-bottom:3px">${esc({
+            arg_clarity:"Argument Clarity",coherence:"Coherence",
+            org_structure:"Organization",lexical:"Lexical Resource",
+            sentence:"Sentence Quality",discourse:"Discourse"
+          }[k]||k)} <span style="color:var(--muted);font-weight:400">${fmt(f.score||0)}/10</span></div>
+          <div style="font-size:13px;color:var(--muted)">${esc(f.feedback||"")}</div>
+          ${(f.key_sentences||[]).length
+            ? `<ul style="margin:4px 0 0;padding-left:18px;font-size:12px;color:var(--muted)">
+                ${f.key_sentences.map((s)=>`<li>${esc(s)}</li>`).join("")}</ul>` : ""}
+        </div>`).join("")}
+      ${xai.justifications ? `<div style="font-size:12px;color:var(--muted);white-space:pre-wrap">${esc(
+        typeof xai.justifications === "object"
+          ? Object.entries(xai.justifications).map(([k,v])=>`${k}: ${v}`).join("\n")
+          : String(xai.justifications)
+      )}</div>` : ""}
+    </div>
+  </div>
+
+  </div>`;
+
+  ra.appendChild(div);
+
+  // Draw donut gauge
+  requestAnimationFrame(() => {
+    drawDonutGauge("donutCanvas", score, 10, scoreColor(score));
+  });
+
+  // Wire up collapsibles
+  ["grammar","arg","pair","cand","xai"].forEach((id) => {
+    const el = document.getElementById(`coll-${id}`);
+    if (!el) return;
+    const header = el.querySelector(".coll-header");
+    const body   = el.querySelector(".coll-body");
+    makeCollapsible(header, body, id === "grammar");
+  });
+}
+
+/* ════════════════════════════════════════════════════════════
+   SIMILARITY TAB (Tab 2)
+════════════════════════════════════════════════════════════ */
+function renderSimilarity(r) {
+  const sem = r.semantic || {};
+  $("simPlaceholder").style.display = "none";
+  $("simContent").style.display = "block";
+
+  // WMD semi-gauge
+  const wmdScore = sem.wmd_score ?? 0;
+  $("wmdScoreDisplay").textContent = fmt(wmdScore);
+  requestAnimationFrame(() => drawSemiGauge("semiGaugeCanvas", wmdScore, 10, "#0ea5e9"));
+
+  // WMD method
+  $("wmdMethod").textContent = sem.method === "wmd_glove100"
+    ? `Word Mover's Distance on GloVe-100 · closest anchor: ${sem.anchor_closest||"–"} (${fmt(sem.anchor_distance,4)})`
+    : `MiniLM cosine similarity (GloVe unavailable) · closest: ${sem.anchor_closest||"–"}`;
+
+  // WMD table
+  const distances = sem.anchor_distances || {};
+  $("wmdTableBody").innerHTML = Object.entries(distances).map(([id, dist]) => {
+    const isBest = id === sem.anchor_closest;
+    return `<tr class="${isBest ? "anchor-best" : ""}">
+      <td>${esc(id)}${isBest ? " ★" : ""}</td>
+      <td>${fmt(dist, 4)}</td>
+    </tr>`;
+  }).join("");
+
+  // STS heatmap bands
+  const bandProbs = sem.band_probs || {};
+  const bandOrder = Object.keys(bandProbs);  // the API's bands: 1-3, 3-5, 5-6, 6-8, 8-10
+  const activeBand = sem.sts_band || "";
+  $("stsBands").innerHTML = bandOrder.length ? bandOrder.map((b) => {
+    const isActive = b === activeBand;
+    return `<div class="sts-band ${isActive ? "active" : ""}">
+      <div class="band-pct">${fmt(bandProbs[b], 0)}%</div>
+      <div class="band-range">${esc(b)}</div>
+    </div>`;
+  }).join("") : `<div class="text-muted">No prompt was given, so STS bands were not computed.</div>`;
+  $("stsPredicted").textContent = activeBand
+    ? `Predicted Band: ${activeBand}  ·  Confidence: ${fmt(bandProbs[activeBand], 0)}%`
+    : "";
+
+  // Prompt adherence
+  const adh = sem.adherence_pct ?? null;
+  if (adh !== null) {
+    $("adhLabel").textContent = `${fmt(adh, 0)}% adherence to prompt`;
+    $("adhFill").style.width = `${Math.max(0,Math.min(100,adh))}%`;
+    $("adhPct").textContent = "";
+  } else {
+    $("adhLabel").textContent = "No prompt was given — prompt adherence not computed.";
+    $("adhFill").style.width = "0%";
+    $("adhPct").textContent = "";
+  }
+
+  // HvM comparison — wire up button
+  // Uses /api/compare_scores so the thresholds match the server (HIGH <= 1.0, MEDIUM <= 2.0).
+  $("hvmBtn").onclick = async () => {
+    const human = parseFloat($("humanScoreInput").value);
+    if (Number.isNaN(human) || human < 1 || human > 10) {
+      $("hvmResult").innerHTML = `<div class="error-msg">Enter a human score between 1 and 10.</div>`;
+      return;
+    }
+    try {
+      const h = await api("/api/compare_scores", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ human_score: human, machine_score: r.final_score }),
+      });
+      const agrClass = { HIGH: "agr-high", MEDIUM: "agr-medium", LOW: "agr-low" }[h.agreement];
+      $("hvmResult").innerHTML = `
+        <div class="hvm-scores">
+          <div class="hvm-score">
+            <div class="vs-num text-cyan">${fmt(h.human)}</div>
+            <div class="vs-lab">Human</div>
+          </div>
+          <div class="hvm-vs">vs</div>
+          <div class="hvm-score">
+            <div class="vs-num text-purple">${fmt(h.machine)}</div>
+            <div class="vs-lab">Machine</div>
+          </div>
+        </div>
+        <div>
+          <span class="agreement-badge ${agrClass}">Agreement: ${esc(h.agreement)}</span>
+          <span style="margin-left:10px;font-size:13px;color:var(--muted)">Gap: ${fmt(h.gap, 1)} points &nbsp;·&nbsp; ${esc(h.direction)}</span>
+        </div>`;
+    } catch (e) {
+      $("hvmResult").innerHTML = `<div class="error-msg">${esc(e.message)}</div>`;
+    }
+  };
+  if (r.human_score !== null && r.human_score !== undefined) {
+    $("humanScoreInput").value = r.human_score;
+    $("hvmBtn").onclick();
+  } else {
+    $("hvmResult").innerHTML = `<div style="font-size:13px;color:var(--muted)">Enter a human score above and click Compare.</div>`;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════
+   BATCH TAB (Tab 3)
+════════════════════════════════════════════════════════════ */
+
+// File drop zone
+const dropZone = $("dropZone");
+const csvInput = $("csvFileInput");
+dropZone.addEventListener("click", () => csvInput.click());
+csvInput.addEventListener("change", () => {
+  const f = csvInput.files[0];
+  $("fileChosen").textContent = f ? `✓ ${f.name}` : "";
+});
+dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("drag-over"); });
+dropZone.addEventListener("dragleave", () => dropZone.classList.remove("drag-over"));
+dropZone.addEventListener("drop", (e) => {
+  e.preventDefault(); dropZone.classList.remove("drag-over");
+  const f = e.dataTransfer.files[0];
+  if (f) { csvInput.files = e.dataTransfer.files; $("fileChosen").textContent = `✓ ${f.name}`; }
+});
+
+$("batchBtn").addEventListener("click", async () => {
+  $("batchError").innerHTML = "";
+  const file = csvInput.files[0];
+  if (!file) {
+    $("batchError").innerHTML = `<div class="error-msg">Please choose a CSV file first.</div>`;
+    return;
+  }
+  const btn = $("batchBtn");
+  btn.disabled = true; btn.textContent = "⏳ Scoring essays…";
+  const form = new FormData();
+  form.append("file", file);
+  form.append("prompt", $("batchPrompt").value);
+  form.append("prompt_id", $("batchPromptId").value);
+  try {
+    renderBatch(await api("/api/batch_score", { method: "POST", body: form }));
+  } catch (e) {
+    $("batchError").innerHTML = `<div class="error-msg">${esc(e.message)}</div>`;
+  } finally {
+    btn.disabled = false; btn.textContent = "▶ Run Batch Analysis";
+  }
+});
+
+function metricTag(label, val, thresh) {
+  // thresh = [good, ok] — above good → good, above ok → ok, else poor
+  const v = parseFloat(val);
+  let cls = "mt-poor", lbl = "Poor";
+  if (!isNaN(v)) {
+    if (thresh[2]) { // lower-is-better (RMSE/MAE)
+      if (v <= thresh[0]) { cls = "mt-good"; lbl = "Good"; }
+      else if (v <= thresh[1]) { cls = "mt-ok"; lbl = "Fair"; }
+    } else {
+      if (v >= thresh[0]) { cls = "mt-good"; lbl = "Good"; }
+      else if (v >= thresh[1]) { cls = "mt-ok"; lbl = "Fair"; }
+    }
+  }
+  return { cls, lbl };
+}
+
+function renderBatch(d) {
+  $("batchResults").style.display = "block";
+
+  // Metric cards
+  const mDefs = [
+    { key: "qwk",        label: "QWK",      prec: 3, thresh: [0.7, 0.5, false] },
+    { key: "pearson_r",  label: "Pearson",  prec: 3, thresh: [0.7, 0.5, false] },
+    { key: "spearman_rho",label:"Spearman", prec: 3, thresh: [0.7, 0.5, false] },
+    { key: "rmse",       label: "RMSE",     prec: 3, thresh: [1.5, 2.5, true ] },
+    { key: "mae",        label: "MAE",      prec: 3, thresh: [1.2, 2.0, true ] },
+  ];
+  $("metricsRow").innerHTML = mDefs.map(({ key, label, prec, thresh }) => {
+    const v = d[key];
+    const { cls, lbl } = metricTag(label, v, thresh);
+    return `<div class="metric-card">
+      <div class="mn" style="color:var(--text)">${fmt(v, prec)}</div>
+      <div class="ml">${label}</div>
+      <div class="mt ${cls}">${lbl}</div>
+    </div>`;
+  }).join("");
+  $("batchMeta").textContent = `${d.total_essays||d.n||"?"} essays scored in ${fmt(d.processing_time_s,1)}s`;
+
+  // Bias panel
+  const dir = d.bias_direction || "BALANCED";
+  const arrow = { UNDERPREDICT:"⬇", OVERPREDICT:"⬆", BALANCED:"↔" }[dir] || "↔";
+  const dirColor = dir === "BALANCED" ? "var(--green)" : "var(--danger)";
+  $("biasPanel").innerHTML = `
+    <div>
+      <div class="bias-num">${fmt(d.human_mean||0,2)}</div>
+      <div class="bias-lbl">Mean Human</div>
+    </div>
+    <div class="bias-dir">
+      <div class="bias-num" style="color:${dirColor}">${fmt(d.machine_mean||0,2)}</div>
+      <div class="bias-lbl">Mean Machine</div>
+      <div style="margin-top:8px">
+        <span class="bd-badge" style="background:${dir==="BALANCED"?"#14532d":"#450a0a"};color:${dir==="BALANCED"?"#4ade80":"#f87171"}">
+          ${arrow} ${dir}
+        </span>
+      </div>
+    </div>
+    <div>
+      <div class="bias-num text-warn">${fmt(d.mean_gap||0,2)}</div>
+      <div class="bias-lbl">Avg Gap (pts)</div>
+    </div>`;
+
+  // Calibration curve
+  const pairs = d.pairs || [];
+  const bands = ["1-2","3-4","5-6","7-8","9-10"];
+  const bandMid = [1.5, 3.5, 5.5, 7.5, 9.5];
+  function avgByBand(key) {
+    return bands.map((b, i) => {
+      const lo = bandMid[i] - 1, hi = bandMid[i] + 1;
+      const subset = pairs.filter((p) => p.human >= lo && p.human < hi);
+      if (!subset.length) return null;
+      return subset.reduce((acc, p) => acc + p[key], 0) / subset.length;
+    });
+  }
+  const humanAvg   = avgByBand("human");
+  const machineAvg = avgByBand("machine");
+  drawChart("calibChart", {
+    type: "line",
+    data: {
+      labels: bands,
+      datasets: [
+        { label: "Human",   data: humanAvg,   borderColor: "#d97706", backgroundColor: "transparent",
+          pointRadius: 4, tension: 0.3, spanGaps: true },
+        { label: "Machine", data: machineAvg, borderColor: "#2563eb", backgroundColor: "transparent",
+          pointRadius: 4, tension: 0.3, spanGaps: true },
+      ],
+    },
+    options: {
+      maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: "#8892a4", boxWidth: 12 } } },
+      scales: {
+        x: { ticks: { color: "#8892a4" }, grid: { color: "#2d3748" } },
+        y: { min: 0, max: 10, ticks: { color: "#8892a4" }, grid: { color: "#2d3748" } },
+      },
+    },
+  });
+
+  // Score distribution histogram
+  const bins = (arr, key) => {
+    const c = Array(10).fill(0);
+    arr.forEach((p) => { const i = Math.min(9, Math.max(0, Math.round(p[key]||0) - 1)); c[i]++; });
+    return c;
+  };
+  drawChart("histChart", {
+    type: "bar",
+    data: {
+      labels: [1,2,3,4,5,6,7,8,9,10],
+      datasets: [
+        { label: "Machine", data: bins(pairs, "machine"), backgroundColor: "rgba(37,99,235,.75)" },
+        { label: "Human",   data: bins(pairs, "human"),   backgroundColor: "rgba(217,119,6,.75)"  },
+      ],
+    },
+    options: {
+      maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: "#8892a4", boxWidth: 12 } } },
+      scales: {
+        x: { ticks: { color: "#8892a4" }, grid: { color: "#2d3748" } },
+        y: { beginAtZero: true, ticks: { color: "#8892a4", precision: 0 }, grid: { color: "#2d3748" } },
+      },
+    },
+  });
+
+  // Top 5 mismatches
+  $("mismatchBody").innerHTML = (d.top_mismatches || []).slice(0, 5).map((m, i) => {
+    const gapColor = m.gap >= 2 ? "var(--danger)" : "var(--warning)";
+    return `<tr>
+      <td>${i+1}</td>
+      <td style="color:${gapColor};font-weight:700">${fmt(m.gap,1)}</td>
+      <td>${fmt(m.human,1)}</td>
+      <td>${fmt(m.machine,1)}</td>
+      <td style="font-size:12px;color:var(--muted)">${esc((m.essay_preview||m.snippet||"").substring(0,80))}…</td>
+    </tr>`;
+  }).join("");
+}
+</script>
+</body>
+</html>

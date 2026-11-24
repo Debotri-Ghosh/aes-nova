@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AES-Nova</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --primary: #2563eb;
+    --success: #16a34a;
+    --warning: #d97706;
+    --danger: #dc2626;
+    --bg: #f8fafc;
+    --card-bg: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --track: #eef2f7;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 16px; }
+  header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 6px 0 14px;
+           border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+  header h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+  header .sub { color: var(--muted); margin-left: auto; }
+  .status { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); display: inline-block; }
+  .dot.ok { background: var(--success); } .dot.bad { background: var(--danger); }
+  .tabs { display: flex; gap: 4px; margin-bottom: 16px; flex-wrap: wrap; }
+  .tab { border: 1px solid var(--border); background: var(--card-bg); color: var(--text); padding: 8px 16px;
+         border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px; }
+  .tab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .panel { display: none; } .panel.active { display: block; }
+  .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  .card h3 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .cols { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; align-items: start; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 900px) { .cols, .two { grid-template-columns: 1fr; } }
+  textarea, input, select { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px;
+         font: inherit; color: var(--text); background: #fff; }
+  textarea { min-height: 260px; resize: vertical; }
+  .row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 10px; }
+  @media (max-width: 600px) { .row { grid-template-columns: 1fr; } }
+  label { font-size: 12px; color: var(--muted); display: block; margin: 10px 0 4px; }
+  .btn { width: 100%; margin-top: 14px; padding: 11px; border: 0; border-radius: 8px; font-weight: 700; font-size: 15px;
+         color: #fff; background: var(--success); cursor: pointer; }
+  .btn.blue { background: var(--primary); }
+  .btn:disabled { opacity: .6; cursor: progress; }
+  .link { background: none; border: 0; color: var(--primary); cursor: pointer; padding: 0; font: inherit; }
+  .hint { color: var(--muted); font-size: 12px; }
+  .placeholder { color: var(--muted); text-align: center; padding: 40px 10px; }
+  .error { color: var(--danger); background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 10px; margin-top: 10px; }
+  .scorecard { border-radius: 12px; color: #fff; padding: 18px; display: flex; justify-content: space-between;
+               align-items: center; flex-wrap: wrap; gap: 8px; }
+  .scorecard .big { font-size: 40px; font-weight: 800; line-height: 1; }
+  .scorecard .big small { font-size: 18px; font-weight: 600; opacity: .85; }
+  .scorecard .grade { font-size: 26px; font-weight: 800; }
+  .scorecard .ci { width: 100%; opacity: .92; font-size: 14px; }
+  .flag { background: #fef3c7; color: #92400e; border-radius: 6px; padding: 6px 10px; margin-top: 10px; font-size: 13px; }
+  .bar { display: grid; grid-template-columns: 130px 1fr 44px; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; }
+  .track { height: 10px; background: var(--track); border-radius: 6px; overflow: hidden; }
+  .fill { height: 100%; border-radius: 6px; background: var(--primary); }
+  .grid5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  @media (max-width: 600px) { .grid5 { grid-template-columns: repeat(3, 1fr); } }
+  .metric { border: 1px solid var(--border); border-radius: 8px; padding: 8px; text-align: center; }
+  .metric .n { font-size: 20px; font-weight: 800; }
+  .metric .l { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .warn { color: var(--warning); font-weight: 600; margin-top: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; }
+  .v-WIN { color: var(--success); font-weight: 700; } .v-LOSS { color: var(--danger); font-weight: 700; }
+  .v-TIE { color: var(--warning); font-weight: 700; }
+  details { border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; }
+  summary { cursor: pointer; font-weight: 600; }
+  details ul { margin: 8px 0 0; padding-left: 18px; color: var(--muted); }
+  .kv { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; }
+  .kv b { font-size: 22px; display: block; }
+  .chip { display: inline-block; border: 1px solid var(--border); border-radius: 12px; padding: 2px 9px; font-size: 12px;
+          color: var(--muted); margin: 2px 4px 2px 0; }
+  .chip.warn-chip { border-color: #fcd34d; color: #92400e; background: #fffbeb; }
+  .chart-box { position: relative; height: 240px; }
+  .chart-box.short { height: 90px; }
+  .over-limit { overflow-x: auto; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>AES-Nova</h1>
+    <span class="status"><span class="dot" id="statusDot"></span><span id="statusText">Connecting…</span></span>
+    <span class="sub">Automated Essay Scoring</span>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="score">Score Essay</button>
+    <button class="tab" data-tab="similarity">Similarity Analysis</button>
+    <button class="tab" data-tab="batch">Batch &amp; Metrics</button>
+  </nav>
+
+  <!-- TAB 1 -->
+  <section class="panel active" id="panel-score">
+    <div class="cols">
+      <div class="card">
+        <h3>Essay</h3>
+        <textarea id="essay" placeholder="Enter your essay here..."></textarea>
+        <div class="hint"><span id="wordCount">0 words</span> · <button class="link" id="sampleBtn">Load sample essay</button></div>
+        <label for="prompt">Prompt</label>
+        <input id="prompt" placeholder="Enter essay prompt / topic (optional)">
+        <div class="row">
+          <div><label for="promptId">ASAP prompt ID</label>
+            <select id="promptId"><option value="">None</option></select></div>
+          <div><label for="geminiKey">Gemini API key (optional)</label>
+            <input id="geminiKey" type="password" autocomplete="off" placeholder="Offline if empty"></div>
+          <div><label for="humanScore">Human score 1-10 (optional)</label>
+            <input id="humanScore" type="number" min="1" max="10" step="0.1"></div>
+        </div>
+        <button class="btn" id="scoreBtn">Score Essay ▶</button>
+        <div id="scoreError"></div>
+      </div>
+
+      <div id="results">
+        <div class="card placeholder">Results appear here after scoring.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2 -->
+  <section class="panel" id="panel-similarity">
+    <div id="simEmpty" class="card placeholder">Score an essay on the first tab to see its similarity analysis.</div>
+    <div id="simContent" hidden>
+      <div class="two">
+        <div class="card">
+          <h3>WMD Semantic Distance</h3>
+          <div class="kv"><div><b id="wmdScore">–</b>Score / 10</div><div><b id="wmdClosest">–</b>Closest anchor</div></div>
+          <p class="hint" id="wmdMethod"></p>
+          <div class="chart-box"><canvas id="wmdChart"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>STS Prompt Adherence</h3>
+          <div id="stsBody"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Human vs Machine</h3>
+        <div id="hvmBody"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3 -->
+  <section class="panel" id="panel-batch">
+    <div class="card">
+      <h3>Upload CSV</h3>
+      <input type="file" id="csvFile" accept=".csv">
+      <p class="hint">Columns: <code>essay</code>, <code>human_score</code>. Pick an ASAP prompt ID if the human scores are raw ASAP
+        scores; they will then be normalised to 1-10. Otherwise they are read as 1-10.</p>
+      <div class="row">
+        <div><label for="batchPrompt">Shared prompt (optional)</label><input id="batchPrompt"></div>
+        <div><label for="batchPromptId">ASAP prompt ID</label><select id="batchPromptId"><option value="">None (scores are 1-10)</option></select></div>
+      </div>
+      <button class="btn blue" id="batchBtn">Run Batch Analysis ▶</button>
+      <div id="batchError"></div>
+    </div>
+    <div id="batchResults" hidden>
+      <div class="card"><h3>Agreement Metrics</h3><div class="grid5" id="metricsRow"></div>
+        <p class="hint" id="batchMeta"></p></div>
+      <div class="card"><h3>Bias</h3><div id="biasBody"></div></div>
+      <div class="two">
+        <div class="card"><h3>Human vs Machine</h3><div class="chart-box"><canvas id="scatterChart"></canvas></div></div>
+        <div class="card"><h3>Score Distribution</h3><div class="chart-box"><canvas id="histChart"></canvas></div></div>
+      </div>
+      <div class="card over-limit"><h3>Top 5 Mismatches</h3>
+        <table><thead><tr><th>Essay preview</th><th>Human</th><th>Machine</th><th>Gap</th></tr></thead>
+          <tbody id="mismatchBody"></tbody></table></div>
+    </div>
+  </section>
+</div>
+
+<script>
+const SAMPLE = `Artificial intelligence is reshaping the information technology sector faster than any technology before it. In the last few years, tools that once belonged to research labs have become everyday instruments for programmers, testers and system administrators. This essay discusses how AI is changing the way IT work is done, which jobs it threatens, and what professionals can do to stay relevant.
+
+The most visible change is in software development itself. Code assistants now suggest entire functions, generate unit tests and explain unfamiliar codebases in plain language. For example, a developer who previously spent an afternoon writing boilerplate for a web service can now produce a working draft in minutes and spend the remaining time on design decisions. Studies of developer productivity report that routine tasks are completed significantly faster with AI assistance. Moreover, AI-driven monitoring systems can detect anomalies in server logs long before a human operator would notice them, which reduces downtime for businesses that depend on their infrastructure.
+
+However, these gains come with real costs. Entry-level roles that consisted mainly of repetitive coding, manual testing or first-line technical support are shrinking. Companies that once hired large teams of junior engineers now expect smaller teams to deliver the same output with automated tools. Although some argue that every technological revolution has created more jobs than it destroyed, the transition can be painful for the individuals whose skills are no longer in demand. In addition, AI systems introduce new risks: generated code may contain subtle security flaws, and models trained on biased data can make unfair decisions in hiring or lending software.
+
+At the same time, AI is creating entirely new kinds of work. Organisations need people who can evaluate model outputs, design data pipelines, secure machine learning systems and explain automated decisions to regulators and customers. These roles reward a combination of technical knowledge and judgement that is difficult to automate. Therefore, the IT professional of the future is less a typist of code and more an architect, reviewer and translator between human goals and machine capabilities.
+
+To stay relevant, IT workers should treat AI as a collaborator rather than a competitor. Learning how models work, where they fail and how to verify their results is becoming as fundamental as learning a programming language. Universities and employers also share responsibility; they must update training programmes so that graduates arrive with practical experience of AI tools and an understanding of their ethical limits.
+
+In conclusion, artificial intelligence is not simply replacing IT jobs, nor is it a harmless productivity boost. It is redistributing work toward tasks that require creativity, critical thinking and accountability. Professionals and institutions that adapt quickly will benefit from this shift, while those who ignore it risk being left behind.`;
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const fmt = (x, d = 1) => (x === null || x === undefined || Number.isNaN(x)) ? "–" : Number(x).toFixed(d);
+const charts = {};
+let lastResult = null;
+
+function drawChart(id, config) {
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart($(id), config);
+}
+
+for (let i = 1; i <= 8; i++) {
+  for (const sel of ["promptId", "batchPromptId"]) {
+    const o = document.createElement("option");
+    o.value = i; o.textContent = `Prompt ${i}`;
+    $(sel).appendChild(o);
+  }
+}
+
+document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => {
+  document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x === t));
+  document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "panel-" + t.dataset.tab));
+}));
+
+$("essay").addEventListener("input", () => {
+  const n = ($("essay").value.match(/[A-Za-z']+/g) || []).length;
+  $("wordCount").textContent = `${n} words`;
+});
+$("sampleBtn").addEventListener("click", () => {
+  $("essay").value = SAMPLE;
+  $("prompt").value = "Discuss the impact of AI on the IT sector";
+  $("essay").dispatchEvent(new Event("input"));
+});
+
+async function health() {
+  try {
+    const r = await fetch("/api/health");
+    const d = await r.json();
+    $("statusDot").className = "dot ok";
+    const m = d.models;
+    $("statusText").textContent = `System Ready · GEC: ${m.gec} · GloVe: ${m.glove ? "on" : "off"} · GNN: ${m.gnn_trained ? "trained" : "untrained"}`;
+  } catch (e) {
+    $("statusDot").className = "dot bad";
+    $("statusText").textContent = "Server unreachable";
+  }
+}
+health();
+
+async function api(path, options) {
+  const r = await fetch(path, options);
+  const d = await r.json().catch(() => ({error: `HTTP ${r.status}`}));
+  if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`);
+  return d;
+}
+
+function gradeColor(g) {
+  return {A: "var(--success)", B: "var(--success)", C: "var(--warning)"}[g] || "var(--danger)";
+}
+function scoreColor(s) { return s >= 7 ? "var(--success)" : s >= 5 ? "var(--primary)" : s >= 3 ? "var(--warning)" : "var(--danger)"; }
+
+function bar(label, value, max = 10, color) {
+  const pct = Math.max(0, Math.min(100, (value / max) * 100));
+  return `<div class="bar"><span>${esc(label)}</span><div class="track"><div class="fill" style="width:${pct}%;background:${color || scoreColor(value)}"></div></div><b>${fmt(value)}</b></div>`;
+}
+
+$("scoreBtn").addEventListener("click", async () => {
+  const essay = $("essay").value.trim();
+  $("scoreError").innerHTML = "";
+  if (!essay) { $("scoreError").innerHTML = `<div class="error">Enter an essay first.</div>`; return; }
+  const btn = $("scoreBtn");
+  btn.disabled = true; btn.textContent = "Scoring…";
+  try {
+    const body = {essay, prompt: $("prompt").value, prompt_id: $("promptId").value || null,
+                  gemini_key: $("geminiKey").value || null, human_score: $("humanScore").value || null};
+    lastResult = await api("/api/score", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+    renderResults(lastResult);
+    renderSimilarity(lastResult);
+  } catch (e) {
+    $("scoreError").innerHTML = `<div class="error">${esc(e.message)}</div>`;
+  } finally {
+    btn.disabled = false; btn.textContent = "Score Essay ▶";
+  }
+});
+
+function renderResults(r) {
+  const a = r.argument_analysis, p = r.pairwise, s = r.stats;
+  const roleLabel = {BACKGROUND: "BG", CLAIM: "CLM", CONCLUSION: "CON", EVIDENCE: "EV", REBUTTAL: "REB"};
+  const untrained = r.model_status.gnn_trained ? "" :
+    `<div class="flag">The discourse GNN has no trained weights (models/graphsage_weights.pt), so its three traits are not meaningful yet. Run <code>python train.py</code>.</div>`;
+  $("results").innerHTML = `
+    <div class="card">
+      <div class="scorecard" style="background:${gradeColor(r.grade)}">
+        <div class="big">${fmt(r.final_score)} <small>/ 10</small></div>
+        <div class="grade">Grade: ${esc(r.grade)}</div>
+        <div class="ci">95% CI: [${fmt(r.ci_lower)} – ${fmt(r.ci_upper)}] · ${s.words} words · ${s.sentences} sentences · ${s.paragraphs} paragraphs · ${fmt(r.processing_time_s, 2)}s</div>
+      </div>
+      <p class="hint">Weights: ${r.weights_source === "fitted_dev_split" ? "fitted on the ASAP-AES dev split" : "paper defaults"} —
+        ${Object.entries(r.holistic_weights).map(([k, w]) => `${esc(k.replace("s_", ""))} ${fmt(w, 2)}`).join(" · ")}</p>
+      ${r.consistency_flag ? `<div class="flag">⚠ Review recommended: component scores disagree (σ = ${fmt(r.validation.std_dev, 2)} > 1.8).</div>` : ""}
+      ${untrained}
+    </div>
+    <div class="card"><h3>Trait Scores</h3><div class="chart-box short" style="height:130px"><canvas id="traitChart"></canvas></div></div>
+    <div class="card"><h3>GNN Discourse Traits</h3>
+      ${bar("Arg Clarity", r.gnn_traits.arg_clarity)}${bar("Coherence", r.gnn_traits.coherence)}${bar("Org Structure", r.gnn_traits.org_structure)}
+      <p class="hint">Heads trained on ASAP rater traits: Ideas (arg clarity), Sentence Fluency (coherence, a proxy), Organization.</p>
+    </div>
+    <div class="card"><h3>Argument Analysis</h3>
+      <div class="grid5">${["BACKGROUND", "CLAIM", "CONCLUSION", "EVIDENCE", "REBUTTAL"].map((k) =>
+        `<div class="metric"><div class="n">${a[k]}</div><div class="l">${roleLabel[k]}</div></div>`).join("")}</div>
+      ${a.missing_roles.length ? `<div class="warn">⚠ Missing: ${a.missing_roles.map(esc).join(", ")}</div>` : ""}
+      <div style="margin-top:6px">Argumentation Score: <b>${fmt(a.argumentation_score, 0)}%</b></div>
+    </div>
+    <div class="card"><h3>Pairwise Results</h3>
+      <div>Win Rate: <b>${fmt(p.win_rate * 100, 0)}%</b> (${p.wins}/${p.wins + p.losses} decisive, ${p.ties} tie${p.ties === 1 ? "" : "s"}) · Method: ${esc(p.method)}</div>
+      <table style="margin-top:8px"><thead><tr><th>Anchor</th><th>Score</th><th>Essay first</th><th>Anchor first</th><th>Verdict</th></tr></thead><tbody>
+      ${p.comparisons.map((c) => `<tr><td>${esc(c.anchor_id)}</td><td>${c.anchor_score}</td><td>${esc(c.order_a)}</td><td>${esc(c.order_b)}</td><td class="v-${c.verdict}">${c.verdict}</td></tr>`).join("")}
+      </tbody></table>
+    </div>
+    <div class="card"><h3>RTS Candidate Synthesis</h3>
+      ${Object.entries(r.rts_candidates).map(([k, c]) =>
+        `<div class="bar" style="grid-template-columns:130px 1fr 110px"><span>${esc(k)}</span><div class="track"><div class="fill" style="width:${c.score * 10}%;opacity:${0.35 + 0.65 * c.confidence}"></div></div><span><b>${fmt(c.score)}</b> (conf ${fmt(c.confidence * 100, 0)}%)</span></div>`).join("")}
+      <div style="border-top:1px solid var(--border);margin-top:8px;padding-top:8px">Fused Score: <b>${fmt(r.s_fused, 2)} / 10</b></div>
+    </div>
+    <div class="card"><h3>XAI Feedback</h3>
+      <p>${esc(r.xai_feedback.overall_feedback)}</p>
+      ${Object.entries(r.xai_feedback.trait_feedback).map(([k, f]) => `
+        <details><summary>${esc({arg_clarity: "Argument Clarity", coherence: "Coherence", org_structure: "Organization", lexical: "Lexical Resource", sentence: "Sentence Quality"}[k])} (${fmt(f.score)}/10) — ${esc(f.feedback)}</summary>
+        ${f.key_sentences.length ? `<ul>${f.key_sentences.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}</details>`).join("")}
+    </div>
+    <div class="card"><h3>Grammar</h3>
+      <div>${r.gec.error_count} issue(s) in ${r.gec.word_count} words · S<sub>GEC</sub> = ${fmt(r.gec.s_gec, 2)} · ${esc(r.gec.method)}</div>
+      <div style="margin-top:6px">${Object.entries(r.gec.error_categories).map(([k, v]) => `<span class="chip">${esc(k)}: ${v}</span>`).join("")}</div>
+    </div>`;
+
+  const t = r.trait_scores;
+  drawChart("traitChart", {
+    type: "bar",
+    data: {labels: ["Discourse & Coherence", "Lexical Resource", "Sentence Quality"],
+           datasets: [{data: [t.discourse_coherence, t.lexical_resource, t.sentence_quality],
+                       backgroundColor: ["#2563eb", "#16a34a", "#d97706"], borderRadius: 4}]},
+    options: {indexAxis: "y", maintainAspectRatio: false, plugins: {legend: {display: false}},
+              scales: {x: {min: 0, max: 10}}}
+  });
+}
+
+function renderSimilarity(r) {
+  const s = r.semantic;
+  $("simEmpty").hidden = true; $("simContent").hidden = false;
+  $("wmdScore").textContent = fmt(s.wmd_score);
+  $("wmdClosest").textContent = `${s.anchor_closest} ★`;
+  $("wmdMethod").textContent = s.method === "wmd_glove100"
+    ? `Word Mover's Distance on GloVe-100 · closest distance ${fmt(s.anchor_distance, 4)}`
+    : `GloVe unavailable — using 1 − MiniLM cosine as the distance (${fmt(s.anchor_distance, 4)})`;
+  const ids = Object.keys(s.anchor_distances);
+  drawChart("wmdChart", {
+    type: "bar",
+    data: {labels: ids.map((id) => id === s.anchor_closest ? id + " ★" : id),
+           datasets: [{label: "Distance", data: ids.map((id) => s.anchor_distances[id]),
+                       backgroundColor: ids.map((id) => id === s.anchor_closest ? "#16a34a" : "#93c5fd"), borderRadius: 4}]},
+    options: {maintainAspectRatio: false, plugins: {legend: {display: false}}, scales: {y: {beginAtZero: true}}}
+  });
+
+  if (s.adherence_pct === null) {
+    $("stsBody").innerHTML = `<p class="hint">No prompt was given, so prompt adherence was not computed.</p>`;
+  } else {
+    const bands = Object.keys(s.band_probs);
+    $("stsBody").innerHTML = `
+      <div class="kv"><div><b>${fmt(s.adherence_pct, 0)}%</b>Adherence</div><div><b>${esc(s.sts_band)}</b>Predicted band</div></div>
+      <div class="chart-box short" style="margin-top:10px"><canvas id="bandChart"></canvas></div>`;
+    const palette = ["#dc2626", "#d97706", "#2563eb", "#0ea5e9", "#16a34a"];
+    drawChart("bandChart", {
+      type: "bar",
+      data: {labels: ["Band probability"],
+             datasets: bands.map((b, i) => ({label: `${b}: ${fmt(s.band_probs[b], 0)}%`, data: [s.band_probs[b]],
+                                             backgroundColor: palette[i]}))},
+      options: {indexAxis: "y", maintainAspectRatio: false, plugins: {legend: {position: "bottom", labels: {boxWidth: 10}}},
+                scales: {x: {stacked: true, max: 100, display: false}, y: {stacked: true, display: false}}}
+    });
+  }
+
+  const h = r.human_comparison;
+  $("hvmBody").innerHTML = h
+    ? `<div class="kv"><div><b>${fmt(h.human)}</b>Human</div><div><b>${fmt(h.machine)}</b>Machine</div>
+         <div><b>${fmt(h.gap)}</b>Gap (${esc(h.agreement)})</div></div><p>Direction: <b>${esc(h.direction)}</b></p>`
+    : `<p class="hint">Enter a human score on the first tab and score again to compare.</p>`;
+}
+
+$("batchBtn").addEventListener("click", async () => {
+  $("batchError").innerHTML = "";
+  const file = $("csvFile").files[0];
+  if (!file) { $("batchError").innerHTML = `<div class="error">Choose a CSV file first.</div>`; return; }
+  const form = new FormData();
+  form.append("file", file);
+  form.append("prompt", $("batchPrompt").value);
+  form.append("prompt_id", $("batchPromptId").value);
+  const btn = $("batchBtn");
+  btn.disabled = true; btn.textContent = "Scoring essays… this takes about a second per essay";
+  try {
+    renderBatch(await api("/api/batch_score", {method: "POST", body: form}));
+  } catch (e) {
+    $("batchError").innerHTML = `<div class="error">${esc(e.message)}</div>`;
+  } finally {
+    btn.disabled = false; btn.textContent = "Run Batch Analysis ▶";
+  }
+});
+
+function renderBatch(d) {
+  $("batchResults").hidden = false;
+  const metrics = [["QWK", d.qwk, 3], ["Pearson r", d.pearson_r, 3], ["Spearman ρ", d.spearman_rho, 3], ["RMSE", d.rmse, 3], ["MAE", d.mae, 3]];
+  $("metricsRow").innerHTML = metrics.map(([l, v, p]) => `<div class="metric"><div class="n">${fmt(v, p)}</div><div class="l">${l}</div></div>`).join("");
+  $("batchMeta").textContent = `${d.total_essays} essays scored in ${fmt(d.processing_time_s, 1)}s`;
+  const arrow = {UNDERPREDICT: "⬇", OVERPREDICT: "⬆", BALANCED: "↔"}[d.bias_direction];
+  const color = d.bias_direction === "BALANCED" ? "var(--success)" : "var(--danger)";
+  $("biasBody").innerHTML = `<div class="kv"><div><b style="color:${color}">${arrow} ${esc(d.bias_direction)}</b>Direction</div>
+    <div><b>${fmt(d.machine_mean, 2)}</b>Machine mean</div><div><b>${fmt(d.human_mean, 2)}</b>Human mean</div>
+    <div><b>${fmt(d.mean_gap, 2)}</b>Gap (points)</div></div>`;
+
+  drawChart("scatterChart", {
+    type: "scatter",
+    data: {datasets: [
+      {label: "Essays", data: d.pairs.map((p) => ({x: p.human, y: p.machine})), backgroundColor: "#2563eb"},
+      {label: "Perfect agreement", type: "line", data: [{x: 1, y: 1}, {x: 10, y: 10}], borderColor: "#94a3b8",
+       borderDash: [5, 5], pointRadius: 0}]},
+    options: {maintainAspectRatio: false, scales: {x: {min: 1, max: 10, title: {display: true, text: "Human score"}},
+                                                     y: {min: 1, max: 10, title: {display: true, text: "Machine score"}}}}
+  });
+  const bins = (vals) => { const c = Array(10).fill(0); vals.forEach((v) => c[Math.min(9, Math.max(0, Math.round(v) - 1))]++); return c; };
+  drawChart("histChart", {
+    type: "bar",
+    data: {labels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], datasets: [
+      {label: "Human", data: bins(d.pairs.map((p) => p.human)), backgroundColor: "rgba(37,99,235,.6)"},
+      {label: "Machine", data: bins(d.pairs.map((p) => p.machine)), backgroundColor: "rgba(217,119,6,.6)"}]},
+    options: {maintainAspectRatio: false, scales: {x: {stacked: false}, y: {beginAtZero: true, ticks: {precision: 0}}}}
+  });
+  $("mismatchBody").innerHTML = d.top_mismatches.map((m) => `<tr><td>${esc(m.essay_preview)}…</td><td>${fmt(m.human)}</td><td>${fmt(m.machine)}</td>
+    <td style="color:${m.gap >= 2 ? "var(--danger)" : "var(--warning)"};font-weight:700">${fmt(m.gap)}</td></tr>`).join("");
+}
+</script>
+</body>
+</html>

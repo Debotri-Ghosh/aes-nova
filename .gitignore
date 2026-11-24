@@ -1,0 +1,21 @@
+# Virtual environments
+venv/
+venv_new/
+.venv/
+
+# Python caches
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets
+.env
+*.env
+
+# OS files
+.DS_Store
+
+# Large artifacts (>100 MB, exceed GitHub limit) — regenerate locally
+models/glove/glove-wiki-gigaword-100.gz
+models/glove/glove100.npy
+models/cache/asap_graphs.pt

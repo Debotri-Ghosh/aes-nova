@@ -1,0 +1,22 @@
+ASAP-AES: 12,976 essays | train 10,382 | dev 1,297 | test 1,297
+Trait normalisation percentiles: {'root_ttr': [4.6703, 10.056], 'rare_word_ratio': [0.0494, 0.1923], 'mean_word_length': [3.603, 4.811], 'fk_grade': [3.95, 15.65], 'length_variance': [0.11, 0.7422], 'subordinate_ratio': [0.0, 0.6667], 'transition_density': [0.0, 0.6667]}
+Embedding 160,465 sentences from 12,976 essays with MiniLM (one-time cache)...
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 21924.05it/s]
+  done in 158s
+Epoch 1/30 | Train Loss: 3.2777 | Dev QWK: 0.6498
+Epoch 2/30 | Train Loss: 2.3426 | Dev QWK: 0.6906
+Epoch 3/30 | Train Loss: 2.0378 | Dev QWK: 0.7216
+Epoch 4/30 | Train Loss: 1.8860 | Dev QWK: 0.7324
+Epoch 5/30 | Train Loss: 1.8011 | Dev QWK: 0.7337
+Epoch 6/30 | Train Loss: 1.6756 | Dev QWK: 0.7448
+Epoch 7/30 | Train Loss: 1.5817 | Dev QWK: 0.7421
+Epoch 8/30 | Train Loss: 1.4464 | Dev QWK: 0.7511
+Epoch 9/30 | Train Loss: 1.3277 | Dev QWK: 0.7330
+Epoch 10/30 | Train Loss: 1.2566 | Dev QWK: 0.7312
+Epoch 11/30 | Train Loss: 1.1419 | Dev QWK: 0.7309
+Epoch 12/30 | Train Loss: 1.0271 | Dev QWK: 0.7401
+Epoch 13/30 | Train Loss: 0.9413 | Dev QWK: 0.7372
+Early stopping: no dev improvement for 5 epochs.
+Test QWK: 0.770 | Pearson: 0.790 | RMSE: 1.313
+Saved models/graphsage_weights.pt (best epoch 8, dev QWK 0.7511)

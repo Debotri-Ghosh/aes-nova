@@ -1,0 +1,58 @@
+{
+  "overall": {
+    "qwk": 0.757,
+    "pearson_r": 0.788,
+    "spearman_rho": 0.764,
+    "rmse": 1.307,
+    "mae": 1.011,
+    "bias_direction": "BALANCED",
+    "machine_mean": 6.0,
+    "human_mean": 6.19,
+    "mean_gap": 0.19,
+    "total_essays": 200,
+    "top_mismatches": [
+      {
+        "essay_preview": "This was a very interesting story and it snowed all the hardships this young girl has gone through, the author ended it ",
+        "human": 10.0,
+        "machine": 4.63,
+        "gap": 5.37
+      },
+      {
+        "essay_preview": "Some problems the designers faced, were the violent air currents that form in urban areas, this would be a problem becau",
+        "human": 3.25,
+        "machine": 6.9,
+        "gap": 3.65
+      },
+      {
+        "essay_preview": "The features of the settings effect the cyclist by obstacles in the settings. A obstacle is a object in the way of you a",
+        "human": 7.0,
+        "machine": 3.44,
+        "gap": 3.56
+      },
+      {
+        "essay_preview": "I do think that there should be a censorship in not just in libaries, but everywhare.       Personlly, I think that the ",
+        "human": 1.0,
+        "machine": 4.28,
+        "gap": 3.28
+      },
+      {
+        "essay_preview": "To me it seam like the whoever was saying that must of been going through a lot of things and that they was feeling like",
+        "human": 1.0,
+        "machine": 4.26,
+        "gap": 3.26
+      }
+    ]
+  },
+  "per_prompt_qwk": {
+    "1": 0.174,
+    "2": 0.562,
+    "3": 0.83,
+    "4": 0.789,
+    "5": 0.618,
+    "6": 0.806,
+    "7": 0.768,
+    "8": 0.189
+  },
+  "n": 200,
+  "seconds_per_essay": 0.019
+}

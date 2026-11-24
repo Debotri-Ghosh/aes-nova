@@ -1,0 +1,29 @@
+{
+  "anchors": [
+    {
+      "id": "anchor_1",
+      "score": 2.0,
+      "essay": "Technology is good. It helps people. I use it every day. School uses computers too. Technology is everywhere now."
+    },
+    {
+      "id": "anchor_2",
+      "score": 4.0,
+      "essay": "Technology has changed education in many ways. Students can now use computers to look up information. This is helpful because they can find answers faster. However, some students spend too much time on games instead of studying. Technology can be both good and bad for students."
+    },
+    {
+      "id": "anchor_3",
+      "score": 6.0,
+      "essay": "The integration of technology in modern education has produced significant changes in how students learn and interact with information. Digital tools provide access to vast resources that were previously unavailable to many students. Research suggests that technology-enhanced learning environments improve student engagement and academic outcomes. However, educators must address the digital divide to ensure equitable access. When implemented thoughtfully, technology serves as a powerful educational equalizer."
+    },
+    {
+      "id": "anchor_4",
+      "score": 7.5,
+      "essay": "Technology's transformative impact on education extends far beyond simple access to information. Contemporary learning environments leverage adaptive algorithms that personalize instruction to individual student needs, identifying gaps in understanding and adjusting content accordingly. This represents a fundamental shift from one-size-fits-all pedagogy toward differentiated instruction at scale. Nevertheless, critical questions remain about data privacy, algorithmic bias, and the erosion of human connection in educational settings. The evidence suggests that technology functions most effectively as a complement to skilled teaching rather than a replacement for it."
+    },
+    {
+      "id": "anchor_5",
+      "score": 9.5,
+      "essay": "The pedagogical implications of technology integration in education demand rigorous examination beyond surface-level enthusiasm. While proponents correctly identify gains in accessibility and personalization, the empirical literature reveals a more nuanced picture: effect sizes for technology interventions vary substantially based on implementation quality, socioeconomic context, and the specific learning outcomes measured. Hattie's meta-analysis indicates that technology alone produces modest effects compared to high-quality feedback and explicit instruction. The most compelling evidence suggests that technology functions as a powerful amplifier — magnifying both excellent and poor teaching practices. Consequently, educational policy should prioritize teacher professional development alongside technology investment, ensuring that digital tools serve pedagogical goals rather than supplanting professional judgment. The question is not whether to integrate technology but how to ensure that integration serves learning rather than administrative convenience or commercial interests."
+    }
+  ]
+}

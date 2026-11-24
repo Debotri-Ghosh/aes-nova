@@ -1,0 +1,47 @@
+{
+  "weights": {
+    "s_disc": 0.8,
+    "s_trait": 0.0,
+    "s_pair": 0.1,
+    "s_sem": 0.0,
+    "s_xfer": 0.1
+  },
+  "paper_weights": {
+    "s_disc": 0.3,
+    "s_trait": 0.25,
+    "s_pair": 0.2,
+    "s_sem": 0.15,
+    "s_xfer": 0.1
+  },
+  "unrounded_simplex": {
+    "s_disc": 0.9007,
+    "s_trait": 0.0188,
+    "s_pair": 0.0806,
+    "s_sem": 0.0
+  },
+  "n_dev": 1297,
+  "dev_metrics": {
+    "qwk": {
+      "paper": 0.502,
+      "fitted": 0.727
+    },
+    "pearson_r": {
+      "paper": 0.751,
+      "fitted": 0.769
+    },
+    "rmse": {
+      "paper": 1.71,
+      "fitted": 1.337
+    },
+    "mae": {
+      "paper": 1.384,
+      "fitted": 1.035
+    },
+    "machine_mean": {
+      "paper": 5.35,
+      "fitted": 6.06
+    },
+    "human_mean": 6.2
+  },
+  "note": "Fitted by scripts/fit_weights.py on the ASAP-AES dev split; delete this file to use the paper's weights."
+}
